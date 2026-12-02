@@ -40,7 +40,7 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
     <div class="hoja-fondo">
       <form class="hoja" (ngSubmit)="guardar()">
         <div class="hoja-cab"><h2>{{ f.id ? 'Editar vehículo' : 'Nuevo vehículo' }}</h2><button type="button" class="x" (click)="form.set(null)" aria-label="Cerrar">✕</button></div>
-        <label class="campo"><span>Nombre</span><input name="n" [(ngModel)]="f.nombre" required placeholder="Ej. Camión 1"></label>
+        <label class="campo"><span>Nombre</span><input name="n" [(ngModel)]="f.nombre" required placeholder="Normalmente, la matrícula"></label>
         <div class="dos">
           <label class="campo"><span>Matrícula</span><input name="m" [(ngModel)]="f.matricula"></label>
           <label class="campo"><span>Tipo</span><select name="t" [(ngModel)]="f.tipo">@for (t of tipos; track t) { <option [value]="t">{{ t }}</option> }</select></label>
@@ -75,7 +75,7 @@ export class FlotaComponent {
     this.importando.set(true);
     try {
       const r = await this.srv.importarCartrack();
-      alert((r.creados.length ? `Añadidos: ${r.creados.map(c => `${c.nombre} (${c.matricula})`).join(', ')}. Pulsa «Editar» para cambiarles el nombre o el tipo.` : 'Todos los camiones de Cartrack ya estaban en la flota.') + (r.actualizados?.length ? ` Completados con los datos de Cartrack: ${r.actualizados.map(c => c.nombre).join(', ')}.` : ''));
+      alert((r.creados.length ? `Añadidos: ${r.creados.map(c => c.matricula).join(', ')}. Pulsa «Editar» para poner el tipo o las fechas de ITV y seguro.` : 'Todos los camiones de Cartrack ya estaban en la flota.') + (r.actualizados?.length ? ` Completados con los datos de Cartrack: ${r.actualizados.map(c => c.nombre).join(', ')}.` : ''));
       this.cargar();
     } catch (e) { alert(textoError(e)); } finally { this.importando.set(false); }
   }

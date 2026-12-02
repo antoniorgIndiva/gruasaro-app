@@ -36,7 +36,9 @@ export class MaestrosService {
   usuario(id: string | null | undefined) { return this.usuarios().find(u => u.id === id); }
   nombreCliente(id: string | null | undefined) { return this.cliente(id)?.nombre ?? 'Cliente'; }
   nombreVehiculo(id: string | null | undefined) {
-    const v = this.vehiculo(id); return v ? `${v.nombre}${v.matricula ? ' (' + v.matricula + ')' : ''}` : '—';
+    const v = this.vehiculo(id); if (!v) return '—';
+    // Si el camión se llama como su matrícula (lo normal), no se repite
+    return !v.matricula || v.nombre.replace(/[\s-]/g, '').toUpperCase() === v.matricula ? v.nombre : `${v.nombre} (${v.matricula})`;
   }
   nombreUsuario(id: string | null | undefined) { return this.usuario(id)?.nombre ?? '—'; }
 

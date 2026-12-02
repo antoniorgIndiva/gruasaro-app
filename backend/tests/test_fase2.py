@@ -170,7 +170,7 @@ def test_cartrack_todos_e_importar(client, escena, monkeypatch):
     assert por[nueva]["vehiculo_id"] is None and por[nueva]["contacto"] is False
     r = client.post("/api/cartrack/importar", headers=he).json()
     creados = r["creados"]
-    assert [c["matricula"] for c in creados] == [nueva] and creados[0]["nombre"].startswith("Camión ")
+    assert [c["matricula"] for c in creados] == [nueva] and creados[0]["nombre"] == nueva
     assert [a["matricula"] for a in r["actualizados"]] == [v["matricula"]]
     flota = {x["matricula"]: x for x in client.get("/api/vehiculos", headers=he).json()}
     assert flota[nueva]["marca"] == "Isuzu" and flota[nueva]["anio"] == 2019 and flota[nueva]["color"] == "Blanco"

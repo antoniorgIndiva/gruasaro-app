@@ -330,3 +330,4 @@ select.chip { padding: 6px 10px; }
 .mc.sel .mc-txt small { color: rgba(255,255,255,.75); }
 /* Evita las finas líneas entre teselas en pantallas de alta densidad */
 .leaflet-tile-container img.leaflet-tile { width: 256.5px !important; height: 256.5px !important; }
+.camion-ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }

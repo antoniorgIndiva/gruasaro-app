@@ -189,8 +189,8 @@ interface FichaEquipo {
       <div class="panel-cab"><h2>Flota</h2>@if (camiones().length) { <span class="pill ok">Cartrack</span> }</div>
       @for (c of camionesOrden(); track c.matricula) {
         <button class="camion" [class.sel]="camionSel() === c.matricula" (click)="elegirCamion(c.matricula)">
-          <span class="marca-camion mini" [style.background]="color(c)">{{ etiqueta(c) }}</span>
-          <div class="crece"><div class="t">{{ c.nombre || c.matricula }}</div>
+          <span class="camion-ico" [style.background]="color(c)"><app-icono nombre="flota" [tam]="17" /></span>
+          <div class="crece"><div class="t">{{ c.matricula }}{{ c.nombre && c.nombre !== c.matricula ? ' · ' + c.nombre : '' }}</div>
             <div class="s">{{ estadoCamion(c) }}{{ conductorDe(c) ? ', ' + conductorDe(c) : '' }}</div></div>
           <div class="derecha"><div class="t num">{{ (c.km_hoy || 0).toLocaleString('es-ES', { maximumFractionDigits: 0 }) }} km</div><div class="s">hoy</div></div>
         </button>
@@ -387,7 +387,6 @@ export class HoyComponent implements OnDestroy {
 
   private rango(c: CamionCartrack) { return c.contacto && (c.velocidad ?? 0) > 3 ? 2 : c.contacto ? 1 : 0; }
   color(c: CamionCartrack) { return ['#566570', '#9A5B00', '#2A7548'][this.rango(c)]; }
-  etiqueta(c: CamionCartrack) { return c.nombre?.match(/\d+/)?.[0] ?? '?'; }
   private jornadaDe(c: CamionCartrack) { return c.vehiculo_id ? this.jornadasHoy().find(j => j.vehiculo_id === c.vehiculo_id && !j.fin) ?? null : null; }
   conductorDe(c: CamionCartrack) { const j = this.jornadaDe(c); return j ? this.m.nombreUsuario(j.usuario_id) : ''; }
   cursoDe(c: CamionCartrack) { const j = this.jornadaDe(c); return j ? this.portesHoy().find(p => p.conductor_id === j.usuario_id && p.estado === 'encurso') ?? null : null; }
@@ -455,7 +454,7 @@ export class HoyComponent implements OnDestroy {
       const r = await this.srv.importarCartrack();
       await this.m.cargar();
       await this.cargarEquipo();
-      alert(r.creados.length ? `Añadidos a la flota: ${r.creados.map(c => `${c.nombre} (${c.matricula})`).join(', ')}. Puedes cambiarles el nombre en Flota.` : 'No había camiones nuevos');
+      alert(r.creados.length ? `Añadidos a la flota: ${r.creados.map(c => c.matricula).join(', ')}.` : 'No había camiones nuevos');
     } catch (e) { alert(textoError(e)); } finally { this.ocupado.set(false); }
   }
 

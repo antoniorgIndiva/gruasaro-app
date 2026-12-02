@@ -76,8 +76,6 @@ def importar(_: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_
         raise HTTPException(503, "No se puede leer Cartrack ahora mismo")
     existentes = db.scalars(select(Vehiculo)).all()
     por_mat = {norm(v.matricula): v for v in existentes if v.matricula}
-    numeros = [int(x) for v in existentes for x in re.findall(r"\d+", v.nombre or "")[:1]]
-    n = max(numeros, default=0)
     nuevos, actualizados = [], []
     for d in sorted(datos, key=lambda x: x.get("matricula") or ""):
         m = norm(d.get("matricula"))
@@ -87,9 +85,8 @@ def importar(_: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_
         if ficha.get("color"):
             ficha["color"] = COLORES.get(str(ficha["color"]).lower(), ficha["color"])
         v = por_mat.get(m)
-        if v is None:
-            n += 1
-            v = Vehiculo(nombre=d.get("nombre") or f"Camión {n}", matricula=m, activo=True,
+        if v is None:   # se llama como su matrícula: es como lo identifican en la empresa
+            v = Vehiculo(nombre=m, matricula=m, activo=True,
                          **{k: x for k, x in ficha.items() if x is not None})
             db.add(v); nuevos.append(v); por_mat[m] = v
         else:
