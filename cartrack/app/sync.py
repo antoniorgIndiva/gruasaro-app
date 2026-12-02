@@ -48,10 +48,10 @@ class Syncer:
                 for v in self.db.query("SELECT matricula FROM vehiculos_estado"):
                     path = self.s.path_trips.replace("{registration}", v["matricula"])
                     rows = await self.client.get_all(path, params)
-                    viajes += normalize_many(rows, normalize_trip, default_plate=v["matricula"])
+                    viajes += normalize_many(rows, normalize_trip, default_plate=v["matricula"], odometer_unit=self.s.odometer_unit)
             else:
                 rows = await self.client.get_all(self.s.path_trips, params)
-                viajes = normalize_many(rows, normalize_trip)
+                viajes = normalize_many(rows, normalize_trip, odometer_unit=self.s.odometer_unit)
             n = self.db.upsert_viajes([t.dict() for t in viajes])
             self.db.log_sync("viajes")
             log.info("Viajes actualizados: %d", n)

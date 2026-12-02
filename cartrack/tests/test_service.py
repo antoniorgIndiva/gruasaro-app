@@ -50,6 +50,11 @@ def test_normalizacion():
     assert e2.lat == 38.99 and e2.contacto is True and e2.evento_ts == 1796020800
     t = normalize_trip(VIAJES["data"][0])
     assert t.distancia_km == 38.2 and t.matricula == "0387GSR" and t.inicio_ts == to_ts("2026-11-30 07:30:00")
+    # Formato real de la API de España: viaje corto en metros y duraciones en *_seconds
+    corto = normalize_trip({"registration": "7635KTJ", "start_timestamp": "2026-12-01 09:40:41+01",
+                            "trip_distance": 3200, "trip_duration": "00:09:10", "trip_duration_seconds": 550,
+                            "idle_time": "00:01:00", "idle_time_seconds": 60})
+    assert corto.distancia_km == 3.2 and corto.duracion_s == 550 and corto.ralenti_s == 60
 
 
 def test_sincroniza_y_sirve_api():

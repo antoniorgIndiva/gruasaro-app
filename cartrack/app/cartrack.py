@@ -221,21 +221,21 @@ class Trip:
         return asdict(self)
 
 
-def normalize_trip(row: dict, default_plate: str = "") -> Trip | None:
+def normalize_trip(row: dict, default_plate: str = "", odometer_unit: str = "m") -> Trip | None:
     plate = norm_plate(pick(row, "registration", "vehicle_registration", "registration_number", "vehicle.registration")) or default_plate
     inicio = to_ts(pick(row, "start_timestamp", "start_time", "trip_start", "start.timestamp"))
     if not plate or inicio is None:
         return None
     dist = to_float(pick(row, "distance", "trip_distance", "distance_km"))
-    if dist is not None and dist > 5000:  # viene en metros
+    if dist is not None and odometer_unit == "m":  # Cartrack da distancias en metros (igual que el cuentakilómetros)
         dist = dist / 1000.0
     trip_id = str(pick(row, "trip_id", "id") or f"{plate}-{inicio}")
     return Trip(
         id=trip_id, matricula=plate, inicio_ts=inicio,
         fin_ts=to_ts(pick(row, "end_timestamp", "end_time", "trip_end", "end.timestamp")),
         distancia_km=round(dist, 2) if dist is not None else None,
-        duracion_s=to_float(pick(row, "duration", "trip_duration", "duration_seconds")),
-        ralenti_s=to_float(pick(row, "idle_time", "idling_duration", "idle_duration")),
+        duracion_s=to_float(pick(row, "trip_duration_seconds", "duration_seconds", "duration")),
+        ralenti_s=to_float(pick(row, "idle_time_seconds", "idling_duration", "idle_duration")),
         origen=pick(row, "start_location", "start_address", "start.address", "start_location.address"),
         destino=pick(row, "end_location", "end_address", "end.address", "end_location.address"),
     )
