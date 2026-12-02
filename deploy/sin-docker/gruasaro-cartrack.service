@@ -1,0 +1,19 @@
+[Unit]
+Description=Gruas Aro - sincronizacion con Cartrack
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=gruasaro
+WorkingDirectory=/opt/gruasaro/app/cartrack
+EnvironmentFile=/opt/gruasaro/cartrack.env
+ExecStart=/opt/gruasaro/venv-cartrack/bin/uvicorn app.main:app --host 127.0.0.1 --port 8090
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/gruasaro-datos
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
