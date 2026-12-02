@@ -1,0 +1,34 @@
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+import { AuthService } from './core/auth.service';
+import { Rol } from './core/modelos';
+
+const conSesion: CanActivateFn = () => {
+  const auth = inject(AuthService), router = inject(Router);
+  const u = auth.usuario();
+  if (!u) return router.parseUrl('/entrar');
+  if (u.debe_cambiar_password) return router.parseUrl('/password');
+  return true;
+};
+
+const rol = (...roles: Rol[]): CanActivateFn => () => {
+  const u = inject(AuthService).usuario();
+  return !!u && u.roles.some(r => roles.includes(r)) || inject(Router).parseUrl('/');
+};
+
+export const routes: Routes = [
+  { path: 'entrar', loadComponent: () => import('./paginas/entrar.component').then(m => m.EntrarComponent) },
+  { path: 'password', loadComponent: () => import('./paginas/password.component').then(m => m.PasswordComponent) },
+  {
+    path: '', canActivate: [conSesion],
+    loadComponent: () => import('./shell.component').then(m => m.ShellComponent),
+    children: [
+      { path: '', loadComponent: () => import('./paginas/hoy.component').then(m => m.HoyComponent) },
+      { path: 'fichajes', loadComponent: () => import('./paginas/fichajes.component').then(m => m.FichajesComponent) },
+      { path: 'equipo', canActivate: [rol('encargado', 'oficina')], loadComponent: () => import('./paginas/equipo.component').then(m => m.EquipoComponent) },
+      { path: 'flota', loadComponent: () => import('./paginas/flota.component').then(m => m.FlotaComponent) },
+      { path: 'clientes', canActivate: [rol('encargado', 'oficina')], loadComponent: () => import('./paginas/clientes.component').then(m => m.ClientesComponent) },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

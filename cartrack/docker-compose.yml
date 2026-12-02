@@ -1,0 +1,11 @@
+services:
+  cartrack:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /srv/data/cartrack.sqlite3
+    volumes:
+      - ./data:/srv/data
+    ports:
+      - "127.0.0.1:8080:8080"   # solo accesible desde el propio servidor; delante va el proxy HTTPS

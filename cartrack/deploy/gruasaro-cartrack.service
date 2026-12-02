@@ -1,0 +1,19 @@
+# Alternativa sin Docker. Copiar a /etc/systemd/system/ y ajustar rutas.
+[Unit]
+Description=Grúas Aro - sincronización con Cartrack
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=gruasaro
+WorkingDirectory=/opt/gruasaro-cartrack
+EnvironmentFile=/opt/gruasaro-cartrack/.env
+ExecStart=/opt/gruasaro-cartrack/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8080 --proxy-headers
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/gruasaro-cartrack/data
+
+[Install]
+WantedBy=multi-user.target
