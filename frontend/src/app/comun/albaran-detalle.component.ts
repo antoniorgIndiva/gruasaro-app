@@ -39,10 +39,8 @@ import { eur, fechaLarga, rutaTxt, textoError } from '../core/util';
       </div>
       @if (!a().pendiente) {
         <div class="acciones">
-          <button class="btn primario" (click)="pdf()">PDF del albarán</button>
-          <a class="btn" [href]="whatsapp()" target="_blank" rel="noopener">WhatsApp</a>
-          @if (m.cliente(a().cliente_id)?.email) { <a class="btn" [href]="email()">Email</a> }
-          @if (a().vehiculo_id) { <button class="btn" (click)="verTrayecto()" [disabled]="cargandoRuta()">{{ cargandoRuta() ? 'Pidiendo a Cartrack…' : trayecto() ? 'Ocultar trayecto' : 'Trayecto real' }}</button> }
+          <button class="btn primario" (click)="pdf()">Descargar PDF</button>
+          @if (a().vehiculo_id && (auth.encargado() || !auth.gestion())) { <button class="btn" (click)="verTrayecto()" [disabled]="cargandoRuta()">{{ cargandoRuta() ? 'Pidiendo a Cartrack…' : trayecto() ? 'Ocultar trayecto' : 'Trayecto real' }}</button> }
         </div>
         @if (trayecto(); as r) { <h3>Trayecto real (Cartrack)</h3><app-recorrido [datos]="r" /> }
         @if (errorRuta()) { <p class="error">{{ errorRuta() }}</p> }
@@ -89,15 +87,7 @@ export class AlbaranDetalleComponent implements OnInit, OnDestroy {
     const a = this.a();
     return `Albarán ${a.numero} de Grúas Aro (${fechaLarga(a.fecha)}): ${this.tipos[a.tipo]} de ${a.maquina || 'maquinaria'}, ${rutaTxt(a)}. Importe: ${eur(a.importe)}.${a.receptor ? ' Recibido por ' + a.receptor + '.' : ''}`;
   }
-  whatsapp() {
-    const tel = (this.m.cliente(this.a().cliente_id)?.telefono ?? '').replace(/\D/g, '');
-    return `https://wa.me/${tel ? (tel.length === 9 ? '34' + tel : tel) : ''}?text=${encodeURIComponent(this.texto())}`;
-  }
-  email() {
-    const c = this.m.cliente(this.a().cliente_id);
-    return `mailto:${c?.email}?subject=${encodeURIComponent('Albarán Grúas Aro nº ' + this.a().numero)}&body=${encodeURIComponent(this.texto() + '\n\nUn saludo,\nGrúas Aro')}`;
-  }
-  pdf() { this.arch.compartir(`/api/albaranes/${this.a().id}/pdf`, `albaran-${this.a().numero}.pdf`, 'Albarán Grúas Aro'); }
+  pdf() { this.arch.descargar(`/api/albaranes/${this.a().id}/pdf`, `albaran-${this.a().numero}.pdf`); }
 
   async borrar() {
     if (!this.armado()) { this.armado.set(true); return; }

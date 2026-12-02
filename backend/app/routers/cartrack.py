@@ -43,7 +43,7 @@ def _hoy() -> str:
 
 
 @router.get("/vehiculos")
-def vehiculos(_: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_db)):
+def vehiculos(_: Usuario = Depends(con_rol("encargado")), db: Session = Depends(get_db)):
     """Todos los camiones que ve Cartrack. Los que están en la flota llevan su vehiculo_id;
     los que no, salen igual (para poder darlos de alta)."""
     datos = _consultar("/api/vehiculos")
@@ -68,7 +68,7 @@ CAMPOS = ("marca", "modelo", "anio", "color", "bastidor", "cartrack_id")
 
 
 @router.post("/importar")
-def importar(_: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_db)):
+def importar(_: Usuario = Depends(con_rol("encargado")), db: Session = Depends(get_db)):
     """Da de alta en la flota los camiones de Cartrack que aún no están (por matrícula), con su marca, modelo,
     año, color y bastidor. A los que ya están les completa esos datos si les faltan (no pisa lo escrito a mano)."""
     from fastapi import HTTPException
@@ -114,7 +114,7 @@ def _recorrido(matricula: str, desde: datetime, hasta: datetime) -> dict:
 
 
 @router.get("/ruta")
-def ruta_dia(vehiculo_id: uuid.UUID, fecha: date, _: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_db)):
+def ruta_dia(vehiculo_id: uuid.UUID, fecha: date, _: Usuario = Depends(con_rol("encargado")), db: Session = Depends(get_db)):
     """Recorrido completo de un camión en un día, con sus paradas, y lo que dice la app de ese día
     (jornadas y albaranes) para poder cruzarlo."""
     from fastapi import HTTPException
@@ -152,9 +152,9 @@ def ruta_albaran(aid: uuid.UUID, u: Usuario = Depends(usuario_actual), db: Sessi
     """Trayecto real de un porte: desde que empezó (o desde el albarán anterior del camión ese día,
     o desde el inicio de la jornada) hasta que se firmó el albarán."""
     from fastapi import HTTPException
-    from ..deps import es_gestion
+    from ..deps import es_encargado
     a = db.get(Albaran, aid)
-    if not a or (a.conductor_id != u.id and not es_gestion(u)):
+    if not a or (a.conductor_id != u.id and not es_encargado(u)):
         raise HTTPException(404, "Albarán no encontrado")
     v = db.get(Vehiculo, a.vehiculo_id) if a.vehiculo_id else None
     if not v or not v.matricula:

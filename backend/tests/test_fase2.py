@@ -196,3 +196,21 @@ def test_rutas(client, escena, monkeypatch):
     r = client.get(f"/api/cartrack/ruta?vehiculo_id={v['id']}&fecha=2026-11-30", headers=he)
     assert r.status_code == 200 and r.json()["resumen"]["km"] == 12.3 and "/api/ruta?matricula=" in pedido["ruta"]
     assert client.get(f"/api/cartrack/ruta?vehiculo_id={v['id']}&fecha=2026-11-30", headers=hc).status_code == 403
+
+
+def test_oficina_solo_factura(client, escena, crear_usuario, login):
+    nombre = "ofi" + uuid.uuid4().hex[:6]
+    crear_usuario(nombre, ["oficina"])
+    ho = login(nombre)
+    hoy = date.today().isoformat()
+    # lo suyo: albaranes, facturas, clientes y resumen
+    for url in ("/api/albaranes", "/api/facturas", "/api/clientes", "/api/resumen"):
+        assert client.get(url, headers=ho).status_code == 200, url
+    # lo del encargado: agenda, gastos, camiones (Cartrack), jornadas, equipo en directo y ajustes
+    assert client.post("/api/portes", headers=ho, json={}).status_code in (403, 422)
+    assert client.get(f"/api/portes?desde={hoy}&hasta={hoy}", headers=ho).json() == []
+    assert client.get(f"/api/gastos?mes={hoy[:7]}", headers=ho).json() == []
+    assert client.get("/api/cartrack/vehiculos", headers=ho).status_code == 403
+    assert client.get("/api/fichajes/equipo", headers=ho).status_code == 403
+    assert client.put("/api/empresa", headers=ho, json={"nombre_comercial": "X"}).status_code == 403
+    assert client.post("/api/vehiculos", headers=ho, json={"nombre": "X"}).status_code == 403

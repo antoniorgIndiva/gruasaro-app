@@ -25,7 +25,7 @@ def vehiculos(_: Usuario = Depends(usuario_actual), db: Session = Depends(get_db
 
 
 @router.post("/vehiculos", response_model=VehiculoOut, status_code=201)
-def crear_vehiculo(d: VehiculoIn, _: Usuario = Depends(gestion), db: Session = Depends(get_db)):
+def crear_vehiculo(d: VehiculoIn, _: Usuario = Depends(con_rol("encargado")), db: Session = Depends(get_db)):
     v = Vehiculo(**d.model_dump())
     db.add(v)
     try:
@@ -37,7 +37,7 @@ def crear_vehiculo(d: VehiculoIn, _: Usuario = Depends(gestion), db: Session = D
 
 
 @router.put("/vehiculos/{vid}", response_model=VehiculoOut)
-def editar_vehiculo(vid: uuid.UUID, d: VehiculoIn, _: Usuario = Depends(gestion), db: Session = Depends(get_db)):
+def editar_vehiculo(vid: uuid.UUID, d: VehiculoIn, _: Usuario = Depends(con_rol("encargado")), db: Session = Depends(get_db)):
     v = db.get(Vehiculo, vid)
     if not v:
         raise HTTPException(404, "Vehículo no encontrado")

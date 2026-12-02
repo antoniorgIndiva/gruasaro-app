@@ -7,9 +7,11 @@ import { DatosService } from '../core/datos.service';
 import { Fichaje, MesFichajes, TipoFichaje, Usuario } from '../core/modelos';
 import { diaLocal, fechaLarga, hhmm, mesLocal, minutos, textoError, uuid } from '../core/util';
 
+import { SelectorMesComponent } from '../comun/selector-mes.component';
+import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-fichajes',
-  imports: [FormsModule],
+  imports: [FormsModule, SelectorMesComponent],
   template: `
   <h1 class="titulo">{{ auth.gestion() ? 'Fichajes' : 'Mis fichajes' }}</h1>
 
@@ -21,7 +23,7 @@ import { diaLocal, fechaLarga, hhmm, mesLocal, minutos, textoError, uuid } from 
     </div>
   }
   <div class="fila envuelve">
-    <input type="month" class="chip" [ngModel]="mes()" (ngModelChange)="cambiarMes($event)" aria-label="Mes">
+    <app-selector-mes [mes]="mes()" (mesChange)="cambiarMes($event)" [max]="mesActual" />
     <button class="chip" (click)="pdf()">PDF del mes</button>
     @if (datos()?.firmado_en) { <span class="pill ok">Firmado</span> }
     @else if (puedeFirmar()) { <button class="chip" (click)="firmando.set(true)">Firmar el mes</button> }
@@ -92,6 +94,7 @@ import { diaLocal, fechaLarga, hhmm, mesLocal, minutos, textoError, uuid } from 
   }`,
 })
 export class FichajesComponent {
+  mesActual = mesActualSM();
   auth = inject(AuthService);
   private http = inject(HttpClient);
   private datosSrv = inject(DatosService);

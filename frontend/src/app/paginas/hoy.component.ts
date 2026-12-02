@@ -10,11 +10,11 @@ import { IconoComponent } from '../comun/icono.component';
 import { AuthService } from '../core/auth.service';
 import { DatosService } from '../core/datos.service';
 import { MaestrosService } from '../core/maestros.service';
-import { Albaran, CamionCartrack, EstadoServidor, Jornada, Porte, TIPOS_SERVICIO, TipoFichaje, Usuario } from '../core/modelos';
+import { Albaran, CamionCartrack, EstadoServidor, Factura, Jornada, Porte, Resumen, TIPOS_SERVICIO, TipoFichaje, Usuario } from '../core/modelos';
 import { ServiciosService } from '../core/servicios.service';
 import { SincroService } from '../core/sincro.service';
 import { TrabajoService, UltimoKm } from '../core/trabajo.service';
-import { diaLocal, eur, fechaCorta, fechaLarga, hhmm, minutos, rutaTxt, sumarDias, textoError } from '../core/util';
+import { diaLocal, diasHasta, eur, fechaCorta, fechaLarga, hhmm, minutos, rutaTxt, sumarDias, textoError } from '../core/util';
 
 interface FichaEquipo {
   u: Usuario; estado: string; etiqueta: string; texto: string; jornada: Jornada | null;
@@ -35,7 +35,16 @@ interface FichaEquipo {
   </header>
   @if (t.copia()) { <p class="nota">Mostrando los últimos datos guardados en este dispositivo.</p> }
 
-  @if (auth.gestion()) {
+  @if (auth.gestion() && !auth.encargado()) {
+    <!-- Oficina: lo que importa es facturar y cobrar -->
+    <div class="kpis kpis-hoy">
+      <div class="kpi lead"><b>{{ eur(resumenMes()?.por_facturar?.importe ?? 0) }}</b><span>por facturar en {{ resumenMes()?.por_facturar?.albaranes ?? 0 }} portes</span></div>
+      <div class="kpi"><b>{{ eur(resumenMes()?.pendiente_cobro?.importe ?? 0) }}</b><span>pendiente de cobro en {{ resumenMes()?.pendiente_cobro?.facturas ?? 0 }} facturas</span></div>
+      <div class="kpi" [class.kpi-malo]="(resumenMes()?.pendiente_cobro?.vencidas ?? 0) > 0"><b>{{ eur(resumenMes()?.pendiente_cobro?.importe_vencido ?? 0) }}</b><span>vencido en {{ resumenMes()?.pendiente_cobro?.vencidas ?? 0 }} facturas</span></div>
+      <div class="kpi"><b>{{ eur(suma(albaranesHoy())) }}</b><span>en {{ albaranesHoy().length }} {{ albaranesHoy().length === 1 ? 'porte hecho' : 'portes hechos' }} hoy</span></div>
+    </div>
+  }
+  @if (auth.encargado()) {
     <div class="kpis kpis-hoy">
       <div class="kpi lead"><b>{{ kpiCamiones().valor }}</b><span>{{ kpiCamiones().texto }}</span></div>
       <div class="kpi"><b>{{ hechos(portesHoy()) }} de {{ portesActivos().length }}</b><span>portes hechos hoy{{ enCurso().length ? ', ' + enCurso().length + ' en curso' : '' }}{{ sinDeca() ? ', ' + sinDeca() + ' sin DeCA' : '' }}</span></div>
@@ -48,6 +57,7 @@ interface FichaEquipo {
   <div class="hoy-cols">
   <div class="hoy-principal">
     @if (auth.gestion()) {
+      @if (auth.encargado()) {
       <section class="panel o-mapa">
         <div class="panel-cab"><h2>Camiones ahora</h2>
           @if (puntos().length) {
@@ -84,6 +94,7 @@ interface FichaEquipo {
         } @else { <p class="nota">No hay portes para hoy. <a routerLink="/agenda">Planificar en la agenda</a></p> }
       </section>
 
+      }
       <section class="panel o-servicios">
         <div class="panel-cab"><h2>Portes hechos hoy</h2><a class="btn chico" routerLink="/portes">Todos</a></div>
         @if (albaranesHoy().length) {
@@ -200,7 +211,23 @@ interface FichaEquipo {
     </div>
   }
 
-  @if (auth.gestion()) {
+  @if (auth.gestion() && !auth.encargado()) {
+    <section class="panel o-flota">
+      <div class="panel-cab"><h2>Cobros</h2><a class="btn chico" routerLink="/facturas">Facturas</a></div>
+      @for (f of cobros(); track f.id) {
+        <a class="cobro" routerLink="/facturas">
+          <div class="crece"><div class="t">{{ f.codigo }} · {{ f.cliente['nombre'] }}</div>
+            <div class="s">Vence el {{ fechaCorta(f.vencimiento) }}</div></div>
+          <div class="derecha"><b class="importe">{{ eur(f.total) }}</b>
+            <span class="pill" [class.malo]="dias(f) < 0" [class.aviso-p]="dias(f) >= 0">{{ dias(f) < 0 ? 'Vencida hace ' + (-dias(f)) + ' d' : dias(f) === 0 ? 'Vence hoy' : 'En ' + dias(f) + ' d' }}</span></div>
+        </a>
+      } @empty { <p class="nota">No hay facturas pendientes de cobro.</p> }
+      @if ((resumenMes()?.por_facturar?.albaranes ?? 0) > 0) {
+        <a class="btn primario bloque" routerLink="/facturas" style="margin-top:12px">Facturar {{ resumenMes()!.por_facturar.albaranes }} portes pendientes</a>
+      }
+    </section>
+  }
+  @if (auth.encargado()) {
     <section class="panel o-flota">
       <div class="panel-cab"><h2>Camiones</h2>@if (camiones().length) { <span class="pill ok">Cartrack</span> }</div>
       @for (c of camionesOrden(); track c.matricula) {
@@ -422,7 +449,7 @@ export class HoyComponent implements OnDestroy {
     this.cargar();
     this.sub = this.sincro.enviado.subscribe(() => this.cargar());
     // En la oficina, la posición de los camiones y el estado del equipo se refrescan solos cada minuto
-    this.reloj = setInterval(() => { if (this.auth.gestion() && navigator.onLine && document.visibilityState === 'visible') this.cargarEquipo(); }, 60_000);
+    this.reloj = setInterval(() => { if (this.auth.encargado() && navigator.onLine && document.visibilityState === 'visible') this.cargarEquipo(); }, 60_000);
   }
   ngOnDestroy() { this.sub.unsubscribe(); clearInterval(this.reloj); }
 
@@ -438,11 +465,29 @@ export class HoyComponent implements OnDestroy {
     const [p, a] = await Promise.all([this.srv.portes(hoy, hoy), this.srv.albaranes(q, `albaranes:${hoy}`)]);
     this.portesHoy.set(p.portes);
     this.albaranesHoy.set(a.albaranes.filter(x => x.fecha === hoy));
-    if (this.auth.gestion()) this.cargarEquipo();
+    if (this.auth.encargado()) this.cargarEquipo();
+    else if (this.auth.gestion()) this.cargarCobros();
     else {
       // El conductor ve también lo que tiene asignado los próximos días (queda guardado para verlo sin cobertura)
       try { this.proximos.set((await this.srv.portes(sumarDias(hoy, 1), sumarDias(hoy, 10))).portes.filter(x => x.estado !== 'anulado')); } catch { }
     }
+  }
+
+  resumenMes = signal<Resumen | null>(null);
+  facturasPend = signal<Factura[]>([]);
+  /** Facturas por cobrar, primero las vencidas y las que vencen antes. */
+  cobros = computed(() => this.facturasPend().filter(f => f.estado === 'emitida' && !f.rectificativa)
+    .sort((a, b) => a.vencimiento.localeCompare(b.vencimiento)).slice(0, 10));
+  dias(f: Factura) { return diasHasta(f.vencimiento) ?? 0; }
+  async cargarCobros() {
+    try {
+      const [r, f] = await Promise.all([
+        this.datos.obtener<Resumen>('/api/resumen', 'resumen-hoy'),
+        this.datos.obtener<Factura[]>('/api/facturas', 'facturas-hoy'),
+      ]);
+      this.resumenMes.set(r.datos); this.facturasPend.set(f.datos);
+      this.actualizado.set(hhmm(new Date().toISOString()));
+    } catch { /* sin conexión */ }
   }
 
   async cargarEquipo() {

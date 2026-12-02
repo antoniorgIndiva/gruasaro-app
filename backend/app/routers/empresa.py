@@ -11,7 +11,7 @@ from ..models import Empresa, Usuario
 from ..schemas import EmpresaIO, EmpresaOut, ImagenIn
 
 router = APIRouter(prefix="/api/empresa", tags=["empresa"])
-gestion = con_rol(*GESTION)
+gestion = con_rol("encargado")   # datos fiscales, logo y fichajes: solo el encargado
 
 
 def empresa(db: Session) -> Empresa:

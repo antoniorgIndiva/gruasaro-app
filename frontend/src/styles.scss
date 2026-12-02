@@ -444,3 +444,36 @@ select.chip { padding: 6px 10px; }
 .mp-corta span { width: 12px; height: 12px; padding: 0; border-width: 3px; }
 .prox-dia { font-weight: 700; font-size: .88rem; color: var(--apagado); margin: 12px 0 6px; }
 .fotos .ticket-img { width: 100%; max-width: 360px; height: auto; max-height: 420px; object-fit: contain; background: #fff; }
+
+/* Selector de mes */
+app-selector-mes { display: inline-block; }
+.smes { position: relative; display: inline-flex; align-items: center; gap: 4px; background: var(--superficie); border: 1px solid var(--linea);
+  border-radius: 12px; padding: 3px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.smes-flecha { width: 36px; height: 36px; border: 0; background: none; border-radius: 9px; font-size: 1.35rem; line-height: 1; color: var(--tinta); cursor: pointer; }
+.smes-flecha:hover:not(:disabled) { background: var(--hundido); }
+.smes-flecha:disabled { opacity: .3; cursor: default; }
+.smes-nombre { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 0; background: none; border-radius: 9px;
+  font: 700 1rem var(--fuente); color: var(--tinta); cursor: pointer; min-width: 150px; justify-content: center; }
+.smes-nombre:hover, .smes.abierto .smes-nombre { background: var(--hundido); }
+.smes-nombre svg { color: var(--apagado); transition: transform .15s; }
+.smes.abierto .smes-nombre svg { transform: rotate(180deg); }
+.smes-hoy { height: 30px; margin: 0 2px 0 4px; padding: 0 10px; border: 0; border-radius: 8px; background: #EEF1FB; color: var(--acento); font-weight: 600; font-size: .82rem; cursor: pointer; }
+.smes-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: 280px; background: var(--superficie); border: 1px solid var(--linea);
+  border-radius: 14px; padding: 12px; box-shadow: 0 16px 40px rgba(16,24,40,.18); animation: ent-sube .15s both; }
+.smes-anio { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.smes-anio b { font-size: 1.05rem; }
+.smes-anio button { width: 34px; height: 34px; border: 0; background: var(--hundido); border-radius: 9px; font-size: 1.2rem; cursor: pointer; }
+.smes-anio button:disabled { opacity: .3; cursor: default; }
+.smes-rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.smes-rejilla button { height: 40px; border: 1px solid transparent; background: none; border-radius: 10px; font-weight: 600; text-transform: capitalize; cursor: pointer; color: var(--tinta); }
+.smes-rejilla button:hover:not(:disabled) { background: var(--hundido); }
+.smes-rejilla button.hoy { border-color: var(--acento); color: var(--acento); }
+.smes-rejilla button.sel { background: var(--acento); color: #fff; border-color: var(--acento); }
+.smes-rejilla button:disabled { opacity: .3; cursor: default; }
+.cobro { display: flex; align-items: center; gap: 12px; padding: 11px 4px; border-top: 1px solid var(--linea); color: inherit; text-decoration: none; }
+.cobro:first-of-type { border-top: 0; }
+.cobro:hover { background: var(--hundido); }
+.cobro .t { font-weight: 650; }
+.cobro .s { font-size: .84rem; color: var(--apagado); }
+.cobro .derecha { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.kpi-malo b { color: #C92A2A; }

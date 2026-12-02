@@ -19,13 +19,15 @@ const IVA_TIPO: Record<string, number> = { Seguro: 0, 'Impuestos y tasas': 0, Di
 interface FormGasto { id?: string; fecha: string; categoria: string; total: number | null; iva_pct: number; vehiculo_id: string; conductor_id: string;
   proveedor: string; num_factura: string; pago: string; notas: string; foto: string | null; }
 
+import { SelectorMesComponent } from '../comun/selector-mes.component';
+import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-gastos',
-  imports: [FormsModule],
+  imports: [FormsModule, SelectorMesComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">{{ gestion ? 'Gastos' : 'Mis gastos' }}</h1><button class="btn primario" (click)="abrir()">Añadir gasto</button></div>
   <div class="fila envuelve">
-    <input type="month" class="chip" [ngModel]="mes()" (ngModelChange)="cambiarMes($event)" aria-label="Mes">
+    <app-selector-mes [mes]="mes()" (mesChange)="cambiarMes($event)" [max]="mesActual" />
     @if (gestion && gastos().length) { <button class="chip" (click)="arch.descargar('/api/gastos/exportar/csv?mes=' + mes(), 'gastos-' + mes() + '.csv')">Exportar para la gestoría (CSV)</button> }
   </div>
   @if (!gestion) {
@@ -99,6 +101,7 @@ interface FormGasto { id?: string; fecha: string; categoria: string; total: numb
   }`,
 })
 export class GastosComponent {
+  mesActual = mesActualSM();
   m = inject(MaestrosService); arch = inject(ArchivosService); private auth = inject(AuthService); private t = inject(TrabajoService);
   gestion = this.auth.gestion();
   pendientes = signal<Gasto[]>([]);

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..deps import con_rol, es_gestion, usuario_actual
+from ..deps import con_rol, es_encargado, es_gestion, usuario_actual
 from ..fichajes import (SIGUIENTE, calcular_dia, estado, fecha_local, marcas_del_dia, secuencia_valida, validas)
 from ..models import Fichaje, FirmaRegistro, Usuario
 from ..pdf import pdf_registro
@@ -80,7 +80,7 @@ def mi_estado(u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db
 
 
 @router.get("/equipo", response_model=dict[str, EstadoFichajeOut])
-def estado_equipo(_: Usuario = Depends(con_rol("encargado", "oficina")), db: Session = Depends(get_db)):
+def estado_equipo(_: Usuario = Depends(con_rol("encargado")), db: Session = Depends(get_db)):
     hoy = fecha_local(datetime.now(timezone.utc))
     out = {}
     for us in db.scalars(select(Usuario).where(Usuario.activo)).all():
@@ -161,7 +161,7 @@ def _mes(db: Session, usuario_id: uuid.UUID, mes: str) -> MesOut:
 
 
 def _puede_ver(u: Usuario, usuario_id: uuid.UUID) -> None:
-    if usuario_id != u.id and not es_gestion(u):
+    if usuario_id != u.id and not es_encargado(u):
         raise HTTPException(403, "Solo puedes ver tus propios fichajes")
 
 

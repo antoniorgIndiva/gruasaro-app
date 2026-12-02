@@ -33,3 +33,11 @@ GESTION = ("encargado", "oficina")
 
 def es_gestion(u: Usuario) -> bool:
     return bool(set(GESTION) & set(u.roles))
+
+
+def es_encargado(u: Usuario) -> bool:
+    """La oficina solo factura: agenda, gastos, camiones, jornadas y equipo son del encargado."""
+    return "encargado" in u.roles
+
+
+solo_encargado = con_rol("encargado")

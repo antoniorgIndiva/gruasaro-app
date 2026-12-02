@@ -17,12 +17,12 @@ from sqlalchemy.orm import Session
 from .. import archivos
 from ..config import get_settings
 from ..db import get_db
-from ..deps import GESTION, con_rol, es_gestion, usuario_actual
+from ..deps import GESTION, con_rol, es_gestion, usuario_actual, es_encargado
 from ..models import CATEGORIAS_GASTO, Gasto, Jornada, Usuario, Vehiculo
 from ..schemas import GastoIn, GastoOut, ImagenIn
 
 router = APIRouter(prefix="/api/gastos", tags=["gastos"])
-gestion = con_rol(*GESTION)
+gestion = con_rol("encargado")   # la oficina no lleva agenda ni gastos
 
 
 def _rango(mes: str) -> tuple[date, date]:
@@ -54,7 +54,7 @@ def gastos_mes(db: Session, mes: str) -> list[GastoOut]:
 def listar(mes: str, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     """Gestión ve todos; el conductor, solo los suyos (los que ha apuntado y los de sus jornadas)."""
     out = gastos_mes(db, mes)
-    return out if es_gestion(u) else [g for g in out if g.conductor_id == u.id]
+    return out if es_encargado(u) else [g for g in out if g.conductor_id == u.id]
 
 
 @router.post("", response_model=GastoOut)
@@ -64,7 +64,7 @@ def crear(d: GastoIn, response: Response, u: Usuario = Depends(usuario_actual), 
         return _out(g)                                   # reenvío
     if d.categoria not in CATEGORIAS_GASTO:
         raise HTTPException(422, "Tipo de gasto no válido")
-    conductor = d.conductor_id if es_gestion(u) else u.id
+    conductor = d.conductor_id if es_encargado(u) else u.id
     g = Gasto(**d.model_dump(exclude={"foto", "conductor_id"}), conductor_id=conductor, creado_por=u.id)
     if d.foto:
         g.foto = archivos.guardar(f"gastos/{d.fecha:%Y/%m}", str(d.id), d.foto)
@@ -99,7 +99,7 @@ def borrar(gid: uuid.UUID, _: Usuario = Depends(gestion), db: Session = Depends(
 @router.get("/{gid}/foto")
 def foto(gid: uuid.UUID, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     g = db.get(Gasto, gid)
-    if not g or (not es_gestion(u) and g.creado_por != u.id):
+    if not g or (not es_encargado(u) and g.creado_por != u.id):
         raise HTTPException(404, "Gasto no encontrado")
     return archivos.servir(g.foto)
 

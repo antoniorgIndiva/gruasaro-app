@@ -11,9 +11,11 @@ import { diaLocal, diasHasta, eur, fechaCorta, fechaLarga, mesLocal, rangoMes, t
 type Filtro = 'pendientes' | 'vencidas' | 'cobradas' | 'todas';
 interface Linea { a: Albaran; incluir: boolean; importe: number; descripcion: string; }
 
+import { SelectorMesComponent } from '../comun/selector-mes.component';
+import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-facturas',
-  imports: [FormsModule],
+  imports: [FormsModule, SelectorMesComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">Facturas</h1><button class="btn primario" (click)="abrirNueva()">Nueva factura</button></div>
   <div class="aviso" style="margin-bottom:12px">Facturación sin Verifactu todavía: no usar con clientes reales hasta conectarla.</div>
@@ -41,7 +43,7 @@ interface Linea { a: Albaran; incluir: boolean; importe: number; descripcion: st
       <div class="dos">
         <label class="campo"><span>Cliente</span><select [(ngModel)]="clienteId" (ngModelChange)="cargarLineas()"><option value="">Elige cliente</option>
           @for (c of m.clientesActivos(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }</select></label>
-        <label class="campo"><span>Mes</span><input type="month" [(ngModel)]="mesFactura" (ngModelChange)="cargarLineas()"></label>
+        <div class="campo"><span>Mes de los portes</span><app-selector-mes [mes]="mesFactura" (mesChange)="mesFactura = $event; cargarLineas()" [max]="mesActual" /></div>
       </div>
       @if (clienteId && !lineas().length) { <p class="nota">Este cliente no tiene portes sin facturar en ese mes.</p> }
       @for (l of lineas(); track l.a.id) {
@@ -76,7 +78,7 @@ interface Linea { a: Albaran; incluir: boolean; importe: number; descripcion: st
           <div class="gran"><span>Total</span><span>{{ eur(f.total) }}</span></div></div>
       </div>
       <div class="acciones">
-        <button class="btn primario" (click)="arch.compartir('/api/facturas/' + f.id + '/pdf', 'factura-' + f.codigo + '.pdf', 'Factura ' + f.codigo)">PDF</button>
+        <button class="btn primario" (click)="arch.descargar('/api/facturas/' + f.id + '/pdf', 'factura-' + f.codigo + '.pdf')">Descargar PDF</button>
         @if (!f.rectificativa && f.estado === 'emitida') { <button class="btn oscuro" (click)="cobro(f, true)">Marcar como cobrada</button> }
         @if (f.estado === 'cobrada') { <button class="btn" (click)="cobro(f, false)">Deshacer cobro</button> }
         @if (reclamable(f)) { <a class="btn" [href]="reclamar(f)">Reclamar por email</a> }
@@ -89,6 +91,7 @@ interface Linea { a: Albaran; incluir: boolean; importe: number; descripcion: st
   }`,
 })
 export class FacturasComponent {
+  mesActual = mesActualSM();
   m = inject(MaestrosService); arch = inject(ArchivosService);
   private http = inject(HttpClient); private datos = inject(DatosService);
   eur = eur; fechaCorta = fechaCorta;

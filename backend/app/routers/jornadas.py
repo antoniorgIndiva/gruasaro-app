@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..deps import es_gestion, usuario_actual
+from ..deps import es_encargado, es_gestion, usuario_actual
 from ..fichajes import fecha_local
 from ..models import Jornada, Usuario, Vehiculo
 from ..schemas import JornadaCierreIn, JornadaIn, JornadaOut
@@ -48,7 +48,7 @@ def empezar(d: JornadaIn, response: Response, u: Usuario = Depends(usuario_actua
 @router.post("/{jid}/cerrar", response_model=JornadaOut)
 def cerrar(jid: uuid.UUID, d: JornadaCierreIn, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     j = db.get(Jornada, jid)
-    if not j or (j.usuario_id != u.id and not es_gestion(u)):
+    if not j or (j.usuario_id != u.id and not es_encargado(u)):
         raise HTTPException(404, "Jornada no encontrada")
     if j.fin is not None:                            # ya cerrada (reenvío): devolver tal cual
         return j
@@ -69,7 +69,7 @@ def listar(desde: date, hasta: date, usuario_id: uuid.UUID | None = None,
     if (hasta - desde).days > 92:
         raise HTTPException(400, "Consulta como máximo tres meses")
     q = select(Jornada).where(Jornada.fecha >= desde, Jornada.fecha <= hasta)
-    if not es_gestion(u):
+    if not es_encargado(u):
         q = q.where(Jornada.usuario_id == u.id)
     elif usuario_id:
         q = q.where(Jornada.usuario_id == usuario_id)

@@ -10,12 +10,12 @@ from sqlalchemy.orm import Session
 
 from .. import deca
 from ..db import get_db
-from ..deps import GESTION, con_rol, es_gestion, usuario_actual
+from ..deps import GESTION, con_rol, es_gestion, usuario_actual, es_encargado
 from ..models import Cliente, Porte, Usuario, Vehiculo
 from ..schemas import PorteIn, PorteOut
 
 router = APIRouter(prefix="/api/portes", tags=["portes"])
-gestion = con_rol(*GESTION)
+gestion = con_rol("encargado")   # la oficina no lleva agenda ni gastos
 
 
 def _comprobar(db: Session, d: PorteIn) -> None:
@@ -39,7 +39,7 @@ def listar(desde: date, hasta: date, u: Usuario = Depends(usuario_actual), db: S
     if (hasta - desde).days > 92:
         raise HTTPException(400, "Consulta como máximo tres meses")
     q = select(Porte).where(Porte.fecha >= desde, Porte.fecha <= hasta, Porte.estado != "anulado")
-    if not es_gestion(u):
+    if not es_encargado(u):
         q = q.where(Porte.conductor_id == u.id)
     return db.scalars(q.order_by(Porte.fecha, Porte.hora)).all()
 
@@ -86,7 +86,7 @@ def anular(pid: uuid.UUID, _: Usuario = Depends(gestion), db: Session = Depends(
 @router.post("/{pid}/empezar", response_model=PorteOut)
 def empezar(pid: uuid.UUID, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     p = db.get(Porte, pid)
-    if not p or (p.conductor_id != u.id and not es_gestion(u)):
+    if not p or (p.conductor_id != u.id and not es_encargado(u)):
         raise HTTPException(404, "Porte no encontrado")
     if p.estado == "encurso":
         return p                                  # reenvío

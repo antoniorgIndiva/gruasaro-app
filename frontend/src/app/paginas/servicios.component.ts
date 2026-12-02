@@ -12,14 +12,16 @@ import { eur, fechaCorta, mesLocal, rangoMes, rutaTxt } from '../core/util';
 
 type Filtro = 'todos' | 'porfacturar' | 'sinfirma' | 'facturados';
 
+import { SelectorMesComponent } from '../comun/selector-mes.component';
+import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-servicios',
-  imports: [FormsModule, AlbaranFormComponent, AlbaranDetalleComponent],
+  imports: [FormsModule, AlbaranFormComponent, AlbaranDetalleComponent, SelectorMesComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">{{ auth.gestion() ? 'Portes' : 'Mis portes' }}</h1>
     <button class="btn primario" (click)="nuevo.set(true)">{{ auth.gestion() ? 'Añadir' : 'Nuevo porte' }}</button></div>
   <div class="fila envuelve">
-    <input type="month" class="chip" [ngModel]="mes()" (ngModelChange)="cambiarMes($event)" aria-label="Mes">
+    <app-selector-mes [mes]="mes()" (mesChange)="cambiarMes($event)" [max]="mesActual" />
     @if (auth.gestion()) {
       <select class="chip" [ngModel]="conductor()" (ngModelChange)="conductor.set($event)" aria-label="Conductor"><option value="">Todos los conductores</option>
         @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select>
@@ -46,6 +48,7 @@ type Filtro = 'todos' | 'porfacturar' | 'sinfirma' | 'facturados';
   @if (detalle(); as a) { <app-albaran-detalle [a]="a" (cerrar)="detalle.set(null); $event && cargar()" /> }`,
 })
 export class ServiciosComponent {
+  mesActual = mesActualSM();
   auth = inject(AuthService); m = inject(MaestrosService);
   private srv = inject(ServiciosService); private sincro = inject(SincroService); private sub: Subscription;
   eur = eur; ruta = rutaTxt; fechaCorta = fechaCorta; tipos = TIPOS_SERVICIO;

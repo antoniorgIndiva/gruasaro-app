@@ -74,7 +74,7 @@ export class ShellComponent {
   private m = inject(MaestrosService);
   secciones = computed(() => SECCIONES(this.auth.usuario(), this.m.fichajes()));
   principales = computed(() => this.secciones().length > 5 ? this.secciones().slice(0, 4) : this.secciones());
-  iniciales = computed(() => (this.auth.usuario()?.nombre ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase());
+  iniciales = computed(() => (this.auth.usuario()?.nombre ?? '').replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase());
   rolTexto = computed(() => {
     const r = this.auth.usuario()?.roles ?? [];
     return r.includes('encargado') ? 'Encargado' : r.includes('oficina') ? 'Oficina' : 'Conductor';
