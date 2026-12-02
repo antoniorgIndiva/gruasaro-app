@@ -175,6 +175,7 @@ class UltimoKmOut(Base_):
     km: int | None
     fecha: date | None
     conductor: str | None
+    fuente: Literal['cartrack', 'cierre'] | None = None
 
 
 # ── Fichajes ─────────────────────────────────────────────
@@ -244,3 +245,200 @@ class MesOut(Base_):
 class FirmaIn(Base_):
     mes: str = Field(pattern=r"^\d{4}-\d{2}$")
     firma_png_base64: str = Field(max_length=400_000)
+
+
+# ── Fase 2 ───────────────────────────────────────────────
+TipoServicio = Literal["entrega", "recogida", "traslado"]
+_MAT = lambda v: re.sub(r"[\s]", "", v).upper() or None if v else None
+
+
+class EmpresaIO(Base_):
+    nombre_comercial: str = Field("Grúas Aro", min_length=1, max_length=120)
+    titular: str | None = Field(None, max_length=160)
+    nif: str | None = Field(None, max_length=12)
+    direccion: str | None = Field(None, max_length=200)
+    apartado: str | None = Field(None, max_length=120)
+    telefono: str | None = Field(None, max_length=30)
+    email: str | None = Field(None, max_length=160)
+    iva_pct: float = Field(21, ge=0, le=100)
+    retencion_pct: float = Field(0, ge=0, le=100)
+
+
+class EmpresaOut(EmpresaIO):
+    tiene_logo: bool = False
+    jornada_diaria_horas: float = 8
+
+
+class ImagenIn(Base_):
+    imagen: str = Field(max_length=5_000_000)       # data URL
+
+
+class PorteIn(Base_):
+    fecha: date
+    hora: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    conductor_id: uuid.UUID
+    vehiculo_id: uuid.UUID | None = None
+    cliente_id: uuid.UUID
+    tipo: TipoServicio = "entrega"
+    maquina: str | None = Field(None, max_length=160)
+    ctr: str | None = Field(None, max_length=20)
+    maq: str | None = Field(None, max_length=20)
+    origen: str | None = Field(None, max_length=200)
+    destino: str | None = Field(None, max_length=200)
+    importe: float | None = Field(None, ge=0)
+    notas: str | None = None
+    emitir_deca: bool = False
+
+    _m = field_validator("ctr", "maq")(classmethod(lambda cls, v: _MAT(v)))
+
+
+class PorteOut(Base_):
+    id: uuid.UUID
+    fecha: date
+    hora: str | None
+    conductor_id: uuid.UUID
+    vehiculo_id: uuid.UUID | None
+    cliente_id: uuid.UUID
+    tipo: str
+    maquina: str | None
+    ctr: str | None
+    maq: str | None
+    origen: str | None
+    destino: str | None
+    importe: float | None
+    notas: str | None
+    estado: str
+    inicio: datetime | None
+    albaran_id: uuid.UUID | None
+    deca_numero: str | None
+    deca_url: str | None
+    deca_emitido_en: datetime | None
+    deca_simulado: bool
+
+
+class AlbaranIn(Base_):
+    id: uuid.UUID                                     # lo genera el móvil
+    creado_en: datetime                               # hora del móvil
+    hora: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    fecha: date | None = None                         # solo gestión puede registrar otra fecha
+    conductor_id: uuid.UUID | None = None             # solo gestión puede asignarlo a otro
+    vehiculo_id: uuid.UUID | None = None
+    jornada_id: uuid.UUID | None = None
+    porte_id: uuid.UUID | None = None
+    cliente_id: uuid.UUID
+    tipo: TipoServicio = "entrega"
+    maquina: str | None = Field(None, max_length=160)
+    ctr: str | None = Field(None, max_length=20)
+    maq: str | None = Field(None, max_length=20)
+    origen: str | None = Field(None, max_length=200)
+    destino: str | None = Field(None, max_length=200)
+    km: float = Field(0, ge=0, le=5000)
+    horas_espera: float = Field(0, ge=0, le=48)
+    importe: float | None = Field(None, ge=0)         # vacío: según tarifa del cliente
+    receptor: str | None = Field(None, max_length=120)
+    receptor_dni: str | None = Field(None, max_length=15)
+    observaciones: str | None = None
+    firma: str | None = Field(None, max_length=2_000_000)
+    fotos: list[str] = Field(default_factory=list, max_length=3)
+
+    _m = field_validator("ctr", "maq", "receptor_dni")(classmethod(lambda cls, v: _MAT(v)))
+
+
+class AlbaranOut(Base_):
+    id: uuid.UUID
+    numero: int
+    fecha: date
+    hora: str | None
+    conductor_id: uuid.UUID
+    vehiculo_id: uuid.UUID | None
+    jornada_id: uuid.UUID | None
+    porte_id: uuid.UUID | None
+    cliente_id: uuid.UUID
+    tipo: str
+    maquina: str | None
+    ctr: str | None
+    maq: str | None
+    origen: str | None
+    destino: str | None
+    km: float
+    horas_espera: float
+    importe: float
+    importe_manual: bool
+    receptor: str | None
+    receptor_dni: str | None
+    observaciones: str | None
+    con_firma: bool
+    num_fotos: int
+    factura_id: uuid.UUID | None
+    creado_en: datetime
+
+
+class LineaFacturaIn(Base_):
+    albaran_id: uuid.UUID
+    importe: float = Field(ge=0)
+
+
+class FacturaIn(Base_):
+    cliente_id: uuid.UUID
+    lineas: list[LineaFacturaIn] = Field(min_length=1, max_length=500)
+
+
+class FacturaOut(Base_):
+    id: uuid.UUID
+    codigo: str
+    rectificativa: bool
+    rectifica_id: uuid.UUID | None
+    motivo: str | None
+    fecha: date
+    cliente_id: uuid.UUID
+    cliente: dict
+    emisor: dict
+    lineas: list
+    base: float
+    iva_pct: float
+    iva: float
+    ret_pct: float
+    ret: float
+    total: float
+    vencimiento: date
+    estado: str
+    fecha_cobro: date | None
+
+
+class CobroIn(Base_):
+    fecha: date | None = None
+
+
+class RectificarIn(Base_):
+    motivo: str = Field(min_length=5, max_length=500)
+
+
+class GastoIn(Base_):
+    id: uuid.UUID
+    fecha: date
+    categoria: str = Field(min_length=1, max_length=40)
+    total: float = Field(gt=0, le=1_000_000)
+    iva_pct: float = Field(21, ge=0, le=100)
+    vehiculo_id: uuid.UUID | None = None
+    conductor_id: uuid.UUID | None = None
+    proveedor: str | None = Field(None, max_length=160)
+    num_factura: str | None = Field(None, max_length=60)
+    pago: str | None = Field(None, max_length=20)
+    notas: str | None = None
+    foto: str | None = Field(None, max_length=5_000_000)   # data URL; en PUT, vacío = conservar
+
+
+class GastoOut(Base_):
+    id: uuid.UUID
+    fecha: date
+    categoria: str
+    total: float
+    iva_pct: float
+    vehiculo_id: uuid.UUID | None
+    conductor_id: uuid.UUID | None
+    proveedor: str | None
+    num_factura: str | None
+    pago: str | None
+    notas: str | None
+    con_foto: bool
+    origen: str = "oficina"          # oficina | jornada

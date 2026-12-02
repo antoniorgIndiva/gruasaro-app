@@ -23,6 +23,14 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       SESION_DIAS: ${SESION_DIAS:-30}
       ZONA_HORARIA: ${ZONA_HORARIA:-Europe/Madrid}
+      JORNADA_DIARIA_HORAS: ${JORNADA_DIARIA_HORAS:-8}
+      DATOS_DIR: /srv/datos
+      CARTRACK_URL: ${CARTRACK_URL:-}
+      CARTRACK_APP_TOKEN: ${CARTRACK_APP_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DECA_MODO: ${DECA_MODO:-simulado}
+    volumes:
+      - archivos:/srv/datos
 
   cartrack:
     build: ./cartrack
@@ -48,3 +56,6 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./frontend/dist/frontend/browser:/srv/app:ro
       - ./data/caddy:/data
+
+volumes:
+  archivos:          # fotos de albaranes y tickets, firmas

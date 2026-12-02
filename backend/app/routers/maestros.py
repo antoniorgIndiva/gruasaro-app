@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..deps import GESTION, con_rol, usuario_actual
 from ..models import Cliente, Jornada, Usuario, Vehiculo
+from .cartrack import odometro
 from ..schemas import ClienteIn, ClienteOut, UltimoKmOut, VehiculoIn, VehiculoOut
 
 router = APIRouter(prefix="/api", tags=["maestros"])
@@ -52,13 +53,17 @@ def editar_vehiculo(vid: uuid.UUID, d: VehiculoIn, _: Usuario = Depends(gestion)
 
 @router.get("/vehiculos/{vid}/ultimo-km", response_model=UltimoKmOut)
 def ultimo_km(vid: uuid.UUID, _: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
-    """Km del último cierre de jornada de ese camión: la app los propone como km de salida."""
+    """Km para empezar la jornada: los del cuentakilómetros de Cartrack si está conectado y, si no,
+    los del último cierre de jornada de ese camión."""
+    v = db.get(Vehiculo, vid)
+    if v and (km := odometro(v.matricula)) is not None:
+        return UltimoKmOut(vehiculo_id=vid, km=round(km), fecha=None, conductor=None, fuente="cartrack")
     j = db.scalars(select(Jornada).where(Jornada.vehiculo_id == vid, Jornada.km_fin.is_not(None))
                    .order_by(Jornada.fin.desc()).limit(1)).first()
     if not j:
         return UltimoKmOut(vehiculo_id=vid, km=None, fecha=None, conductor=None)
     u = db.get(Usuario, j.usuario_id)
-    return UltimoKmOut(vehiculo_id=vid, km=j.km_fin, fecha=j.fecha, conductor=u.nombre if u else None)
+    return UltimoKmOut(vehiculo_id=vid, km=j.km_fin, fecha=j.fecha, conductor=u.nombre if u else None, fuente="cierre")
 
 
 # ── Clientes ─────────────────────────────────────────────

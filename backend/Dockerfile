@@ -2,7 +2,7 @@ FROM python:3.12-slim
 WORKDIR /srv
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && useradd -r -u 10001 app
+RUN pip install --no-cache-dir -r requirements.txt && useradd -r -u 10001 app && mkdir -p /srv/datos && chown app /srv/datos
 COPY alembic.ini .
 COPY migraciones ./migraciones
 COPY app ./app

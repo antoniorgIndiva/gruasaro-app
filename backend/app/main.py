@@ -4,11 +4,13 @@ from fastapi import FastAPI
 from sqlalchemy import text
 
 from .db import engine
-from .routers import auth, fichajes, jornadas, maestros, usuarios
+from .routers import (albaranes, auth, cartrack, empresa, facturas, fichajes, gastos, jornadas, maestros, portes,
+                      resumen, usuarios)
 
-app = FastAPI(title="Grúas Aro", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Grúas Aro", version="0.2.0", docs_url=None, redoc_url=None, openapi_url=None)
 
-for r in (auth.router, usuarios.router, maestros.router, jornadas.router, fichajes.router):
+for r in (auth.router, usuarios.router, maestros.router, jornadas.router, fichajes.router, empresa.router,
+          portes.router, albaranes.router, facturas.router, gastos.router, resumen.router, cartrack.router):
     app.include_router(r)
 
 

@@ -5,8 +5,8 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import (ARRAY, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, LargeBinary, Numeric,
-                        String, Text, func)
-from sqlalchemy.dialects.postgresql import UUID
+                        String, Text, func, text)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -117,3 +117,147 @@ class FirmaRegistro(Base):
     mes: Mapped[str] = mapped_column(String(7), primary_key=True)             # AAAA-MM
     firma_png: Mapped[bytes] = mapped_column(LargeBinary)
     firmado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ── Fase 2 ───────────────────────────────────────────────────────────────
+TIPOS_SERVICIO = ("entrega", "recogida", "traslado")
+
+
+class Empresa(Base):
+    """Datos fiscales y de contacto (una sola fila, id = 1)."""
+    __tablename__ = "empresa"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    nombre_comercial: Mapped[str] = mapped_column(String(120), default="Grúas Aro")
+    titular: Mapped[str | None] = mapped_column(String(160))
+    nif: Mapped[str | None] = mapped_column(String(12))
+    direccion: Mapped[str | None] = mapped_column(String(200))
+    apartado: Mapped[str | None] = mapped_column(String(120))
+    telefono: Mapped[str | None] = mapped_column(String(30))
+    email: Mapped[str | None] = mapped_column(String(160))
+    iva_pct: Mapped[float] = mapped_column(Numeric(5, 2), default=21)
+    retencion_pct: Mapped[float] = mapped_column(Numeric(5, 2), default=0)
+    logo: Mapped[bytes | None] = mapped_column(LargeBinary)
+    logo_tipo: Mapped[str | None] = mapped_column(String(40))
+    __table_args__ = (CheckConstraint("id = 1", name="una_sola_empresa"),)
+
+
+class Porte(Base):
+    """Trabajo asignado por el encargado en la agenda."""
+    __tablename__ = "portes"
+    id: Mapped[uuid.UUID] = _uuid()
+    fecha: Mapped[date] = mapped_column(Date)
+    hora: Mapped[str | None] = mapped_column(String(5))
+    conductor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("usuarios.id"))
+    vehiculo_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("vehiculos.id"))
+    cliente_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clientes.id"))
+    tipo: Mapped[str] = mapped_column(String(12))
+    maquina: Mapped[str | None] = mapped_column(String(160))
+    ctr: Mapped[str | None] = mapped_column(String(20))
+    maq: Mapped[str | None] = mapped_column(String(20))
+    origen: Mapped[str | None] = mapped_column(String(200))
+    destino: Mapped[str | None] = mapped_column(String(200))
+    importe: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    notas: Mapped[str | None] = mapped_column(Text)
+    estado: Mapped[str] = mapped_column(String(12), default="pendiente")
+    inicio: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    albaran_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    deca_numero: Mapped[str | None] = mapped_column(String(60))
+    deca_url: Mapped[str | None] = mapped_column(String(300))
+    deca_emitido_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deca_simulado: Mapped[bool] = mapped_column(Boolean, default=False)
+    creado_por: Mapped[uuid.UUID] = mapped_column(ForeignKey("usuarios.id"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (
+        CheckConstraint("tipo IN ('entrega','recogida','traslado')", name="porte_tipo"),
+        CheckConstraint("estado IN ('pendiente','encurso','hecho','anulado')", name="porte_estado"),
+    )
+
+
+class Albaran(Base):
+    """Albarán digital de un servicio. El id lo genera el móvil para poder crearlo sin cobertura."""
+    __tablename__ = "albaranes"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    numero: Mapped[int] = mapped_column(Integer, unique=True, server_default=text("nextval('albaran_numero_seq')"))  # correlativo
+    fecha: Mapped[date] = mapped_column(Date)
+    hora: Mapped[str | None] = mapped_column(String(5))
+    conductor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("usuarios.id"))
+    vehiculo_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("vehiculos.id"))
+    jornada_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("jornadas.id"))
+    porte_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("portes.id"))
+    cliente_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clientes.id"))
+    tipo: Mapped[str] = mapped_column(String(12))
+    maquina: Mapped[str | None] = mapped_column(String(160))
+    ctr: Mapped[str | None] = mapped_column(String(20))
+    maq: Mapped[str | None] = mapped_column(String(20))
+    origen: Mapped[str | None] = mapped_column(String(200))
+    destino: Mapped[str | None] = mapped_column(String(200))
+    km: Mapped[float] = mapped_column(Numeric(8, 1), default=0)
+    horas_espera: Mapped[float] = mapped_column(Numeric(6, 2), default=0)
+    importe: Mapped[float] = mapped_column(Numeric(10, 2))                    # fijado al crear el albarán
+    importe_manual: Mapped[bool] = mapped_column(Boolean, default=False)
+    receptor: Mapped[str | None] = mapped_column(String(120))
+    receptor_dni: Mapped[str | None] = mapped_column(String(15))
+    observaciones: Mapped[str | None] = mapped_column(Text)
+    firma: Mapped[str | None] = mapped_column(String(200))                    # ruta del PNG en disco
+    fotos: Mapped[list[str]] = mapped_column(ARRAY(String(200)), default=list)
+    factura_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("facturas.id"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))      # hora del móvil
+    recibido_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (CheckConstraint("tipo IN ('entrega','recogida','traslado')", name="albaran_tipo"),)
+
+
+class SerieFactura(Base):
+    __tablename__ = "series_factura"
+    anio: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ultimo: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Factura(Base):
+    """Factura emitida. Inalterable salvo el estado de cobro (trigger en la BD)."""
+    __tablename__ = "facturas"
+    id: Mapped[uuid.UUID] = _uuid()
+    anio: Mapped[int] = mapped_column(Integer)
+    numero: Mapped[int] = mapped_column(Integer)
+    codigo: Mapped[str] = mapped_column(String(20), unique=True)              # 2026-0001 / R2026-0001
+    rectificativa: Mapped[bool] = mapped_column(Boolean, default=False)
+    rectifica_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("facturas.id"))
+    motivo: Mapped[str | None] = mapped_column(Text)
+    fecha: Mapped[date] = mapped_column(Date)
+    cliente_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clientes.id"))
+    cliente: Mapped[dict] = mapped_column(JSONB)                              # copia de los datos al emitir
+    emisor: Mapped[dict] = mapped_column(JSONB)
+    lineas: Mapped[list] = mapped_column(JSONB)
+    base: Mapped[float] = mapped_column(Numeric(12, 2))
+    iva_pct: Mapped[float] = mapped_column(Numeric(5, 2))
+    iva: Mapped[float] = mapped_column(Numeric(12, 2))
+    ret_pct: Mapped[float] = mapped_column(Numeric(5, 2))
+    ret: Mapped[float] = mapped_column(Numeric(12, 2))
+    total: Mapped[float] = mapped_column(Numeric(12, 2))
+    vencimiento: Mapped[date] = mapped_column(Date)
+    estado: Mapped[str] = mapped_column(String(12), default="emitida")
+    fecha_cobro: Mapped[date | None] = mapped_column(Date)
+    creado_por: Mapped[uuid.UUID] = mapped_column(ForeignKey("usuarios.id"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (CheckConstraint("estado IN ('emitida','cobrada','rectificada')", name="factura_estado"),)
+
+
+CATEGORIAS_GASTO = ("Gasoil", "AdBlue", "Taller y reparaciones", "Neumáticos", "Recambios", "Peajes", "ITV", "Seguro",
+                    "Tacógrafo", "Lavado", "Dietas", "Impuestos y tasas", "Otros")
+
+
+class Gasto(Base):
+    __tablename__ = "gastos"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    fecha: Mapped[date] = mapped_column(Date)
+    categoria: Mapped[str] = mapped_column(String(40))
+    total: Mapped[float] = mapped_column(Numeric(10, 2))
+    iva_pct: Mapped[float] = mapped_column(Numeric(5, 2), default=21)
+    vehiculo_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("vehiculos.id"))
+    conductor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("usuarios.id"))
+    proveedor: Mapped[str | None] = mapped_column(String(160))
+    num_factura: Mapped[str | None] = mapped_column(String(60))
+    pago: Mapped[str | None] = mapped_column(String(20))
+    notas: Mapped[str | None] = mapped_column(Text)
+    foto: Mapped[str | None] = mapped_column(String(200))
+    creado_por: Mapped[uuid.UUID] = mapped_column(ForeignKey("usuarios.id"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

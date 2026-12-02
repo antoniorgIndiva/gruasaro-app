@@ -9,6 +9,8 @@ source .env
 FECHA=$(date +%F)
 mkdir -p backups
 docker compose exec -T db pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" > "backups/db-$FECHA.dump"
+docker run --rm -v gruasaro_archivos:/datos:ro -v "$PWD/backups:/salida" alpine \
+  tar -czf "/salida/archivos-$FECHA.tar.gz" -C /datos .
 # Conservar 14 días en local
 find backups -type f -mtime +14 -delete
 echo "Copia $FECHA terminada"

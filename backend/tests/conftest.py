@@ -21,6 +21,8 @@ URL = make_url(ADMIN).set(database=NOMBRE).render_as_string(hide_password=False)
 
 os.environ["DATABASE_URL"] = URL
 os.environ.setdefault("JWT_SECRET", "prueba-" + "x" * 40)
+import tempfile
+os.environ["DATOS_DIR"] = tempfile.mkdtemp(prefix="gruasaro-datos-")
 
 RAIZ = Path(__file__).resolve().parents[1]
 
