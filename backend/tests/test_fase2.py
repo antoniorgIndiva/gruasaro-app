@@ -214,3 +214,10 @@ def test_oficina_solo_factura(client, escena, crear_usuario, login):
     assert client.get("/api/fichajes/equipo", headers=ho).status_code == 403
     assert client.put("/api/empresa", headers=ho, json={"nombre_comercial": "X"}).status_code == 403
     assert client.post("/api/vehiculos", headers=ho, json={"nombre": "X"}).status_code == 403
+
+
+def test_pdf_control_cobros(client, escena):
+    r = client.get(f"/api/facturas/resumen-pdf?mes={date.today():%Y-%m}", headers=escena["he"])
+    assert r.status_code == 200 and r.content[:4] == b"%PDF"
+    assert client.get("/api/facturas/resumen-pdf?mes=2026-13", headers=escena["he"]).status_code == 400
+    assert client.get(f"/api/facturas/resumen-pdf?mes={date.today():%Y-%m}", headers=escena["hc"]).status_code == 403

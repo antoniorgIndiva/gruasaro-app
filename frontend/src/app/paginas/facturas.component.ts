@@ -19,6 +19,13 @@ import { mesLocal as mesActualSM } from '../core/util';
   template: `
   <div class="fila entre"><h1 class="titulo">Facturas</h1><button class="btn primario" (click)="abrirNueva()">Nueva factura</button></div>
   <div class="aviso" style="margin-bottom:12px">Facturación sin Verifactu todavía: no usar con clientes reales hasta conectarla.</div>
+  <section class="panel control-cobros">
+    <div><b>Control de cobros</b><span class="nota">Hoja en PDF con las facturas del mes, quién ha pagado y quién no (y lo pendiente de meses anteriores).</span></div>
+    <div class="fila envuelve">
+      <app-selector-mes [mes]="mesControl()" (mesChange)="mesControl.set($event)" [max]="mesActual" />
+      <button class="btn primario" (click)="controlPdf()" [disabled]="generando()">{{ generando() ? 'Generando…' : 'Descargar PDF' }}</button>
+    </div>
+  </section>
   <div class="kpis">
     <div class="kpi lead"><b>{{ eur(pendiente()) }}</b><span>pendiente de cobro en {{ pendientes().length }} facturas</span></div>
     <div class="kpi"><b>{{ eur(vencido()) }}</b><span>vencido ({{ vencidas().length }})</span></div>
@@ -92,6 +99,13 @@ import { mesLocal as mesActualSM } from '../core/util';
 })
 export class FacturasComponent {
   mesActual = mesActualSM();
+  mesControl = signal(mesActualSM());
+  generando = signal(false);
+  async controlPdf() {
+    this.generando.set(true);
+    try { await this.arch.descargar(`/api/facturas/resumen-pdf?mes=${this.mesControl()}`, `control-cobros-${this.mesControl()}.pdf`); }
+    finally { this.generando.set(false); }
+  }
   m = inject(MaestrosService); arch = inject(ArchivosService);
   private http = inject(HttpClient); private datos = inject(DatosService);
   eur = eur; fechaCorta = fechaCorta;

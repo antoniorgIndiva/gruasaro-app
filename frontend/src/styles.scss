@@ -477,3 +477,5 @@ app-selector-mes { display: inline-block; }
 .cobro .s { font-size: .84rem; color: var(--apagado); }
 .cobro .derecha { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .kpi-malo b { color: #C92A2A; }
+.control-cobros { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.control-cobros > div:first-child { display: flex; flex-direction: column; gap: 2px; max-width: 520px; }

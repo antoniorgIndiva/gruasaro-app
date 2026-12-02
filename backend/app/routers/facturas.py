@@ -14,7 +14,7 @@ from ..db import get_db
 from ..deps import GESTION, con_rol
 from ..fichajes import fecha_local
 from ..models import Albaran, Cliente, Empresa, Factura, SerieFactura, Usuario
-from ..pdf_docs import pdf_factura
+from ..pdf_docs import pdf_factura, pdf_resumen_facturas
 from ..schemas import CobroIn, FacturaIn, FacturaOut, RectificarIn
 from .albaranes import concepto
 
@@ -48,6 +48,26 @@ def listar(anio: int | None = None, cliente_id: uuid.UUID | None = None, _: Usua
     if cliente_id:
         q = q.where(Factura.cliente_id == cliente_id)
     return db.scalars(q.order_by(Factura.fecha.desc(), Factura.codigo.desc()).limit(2000)).all()
+
+
+@router.get("/resumen-pdf")
+def resumen_pdf(mes: str, _: Usuario = Depends(gestion), db: Session = Depends(get_db)):
+    """Hoja de control de cobros: facturas emitidas en el mes y las que siguen sin cobrar de meses anteriores."""
+    import calendar
+    try:
+        a, m = map(int, mes.split("-")); ini = date(a, m, 1)
+    except ValueError:
+        raise HTTPException(400, "Mes con formato AAAA-MM")
+    fin = date(a, m, calendar.monthrange(a, m)[1])
+    fila = lambda f: {"codigo": f.codigo, "fecha": f.fecha, "cliente": f.cliente.get("nombre") or "", "cif": f.cliente.get("cif"),
+                      "base": float(f.base), "iva": float(f.iva), "total": float(f.total), "vencimiento": f.vencimiento,
+                      "estado": f.estado, "fecha_cobro": f.fecha_cobro, "rectificativa": f.rectificativa}
+    del_mes = [fila(f) for f in db.scalars(select(Factura).where(Factura.fecha >= ini, Factura.fecha <= fin).order_by(Factura.fecha, Factura.codigo)).all()]
+    anteriores = [fila(f) for f in db.scalars(select(Factura).where(Factura.fecha < ini, Factura.estado == "emitida", Factura.rectificativa.is_(False))
+                                              .order_by(Factura.vencimiento, Factura.codigo)).all()]
+    emisor, e = _datos_emisor(db)
+    contenido = pdf_resumen_facturas(ini, del_mes, anteriores, emisor, e.logo, fecha_local(datetime.now(timezone.utc)))
+    return Response(contenido, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="control-cobros-{mes}.pdf"'})
 
 
 @router.get("/{fid}", response_model=FacturaOut)
