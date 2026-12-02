@@ -335,7 +335,65 @@ select.chip { padding: 6px 10px; }
 /* Logo de la empresa */
 .lat-logo { display: block; background: #fff; border-radius: 12px; padding: 10px 12px; margin: 0 2px 16px; }
 .lat-logo img { display: block; width: 100%; height: auto; max-height: 76px; object-fit: contain; }
-.acceso-logo { text-align: center; margin: 0 auto 18px; background: #fff; border-radius: 16px; padding: 14px 22px 10px;
-  width: fit-content; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
-.acceso-logo img { width: min(240px, 64vw); height: auto; display: block; margin: 0 auto 4px; }
-.acceso-logo small { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--apagado); }
+
+/* ===== Pantalla de entrada ===== */
+.ent { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: #F4F6FB; }
+.ent-marca { position: relative; overflow: hidden; color: #fff; padding: calc(28px + env(safe-area-inset-top)) 22px 64px;
+  background: radial-gradient(120% 90% at 0% 0%, #3346C8 0%, #1F2A80 55%, #151D5C 100%); text-align: center; }
+.ent-rayas { position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: repeating-linear-gradient(115deg, transparent 0 46px, rgba(255,255,255,.05) 46px 92px); }
+.ent-marca::after { content: ''; position: absolute; left: -10%; right: -10%; bottom: -46px; height: 92px; background: #F4F6FB; border-radius: 50% 50% 0 0; }
+.ent-logo { position: relative; display: inline-block; background: #fff; border-radius: 18px; padding: 12px 18px; box-shadow: 0 14px 40px rgba(5,10,50,.35);
+  animation: ent-sube .6s cubic-bezier(.2,.8,.2,1) both; }
+.ent-logo img { display: block; width: min(230px, 62vw); height: auto; }
+.ent-lema, .ent-pie { display: none; position: relative; }
+.ent-form-zona { display: flex; justify-content: center; align-items: flex-start; padding: 0 18px 32px; margin-top: -18px; position: relative; z-index: 1; }
+.ent-form { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; padding: 26px 22px 22px; box-shadow: 0 10px 40px rgba(16,24,80,.12);
+  animation: ent-sube .6s .08s cubic-bezier(.2,.8,.2,1) both; }
+.ent-form h1 { font-family: var(--condensada); font-size: 1.9rem; margin: 0 0 4px; }
+.ent-sub { color: var(--apagado); font-size: .92rem; margin: 0 0 20px; }
+.ent-campo { position: relative; display: block; margin-bottom: 14px; }
+.ent-campo input { width: 100%; height: 58px; border: 1.5px solid #D5DBE7; border-radius: 14px; background: #F8FAFD;
+  padding: 22px 48px 6px 46px; font-size: 1.02rem; color: var(--tinta); transition: border-color .15s, box-shadow .15s, background .15s; }
+.ent-campo input:focus { outline: none; border-color: var(--acento); background: #fff; box-shadow: 0 0 0 4px rgba(38,56,176,.14); }
+.ent-etq { position: absolute; left: 46px; top: 18px; color: var(--apagado); font-size: 1rem; pointer-events: none; transition: all .15s ease; }
+.ent-campo input:focus ~ .ent-etq, .ent-campo input:not(:placeholder-shown) ~ .ent-etq { top: 8px; font-size: .74rem; font-weight: 600; color: var(--acento); letter-spacing: .02em; }
+.ent-ico { position: absolute; left: 14px; top: 17px; width: 22px; height: 22px; color: #8A94A6; transition: color .15s; }
+.ent-campo:focus-within .ent-ico { color: var(--acento); }
+.ent-ico svg, .ent-ojo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ent-ojo { position: absolute; right: 6px; top: 7px; width: 44px; height: 44px; border: 0; background: none; border-radius: 10px; color: #6B7588; cursor: pointer;
+  display: grid; place-items: center; }
+.ent-ojo:hover { background: #EEF1F8; color: var(--acento); }
+.ent-recordar { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--apagado); margin: 4px 0 16px; cursor: pointer; }
+.ent-recordar input { width: 18px; height: 18px; accent-color: var(--acento); }
+.ent-aviso { background: #FFF6DB; color: #7A5200; border-radius: 10px; padding: 8px 12px; font-size: .86rem; margin: -4px 0 12px; }
+.ent-error { background: #FDECEC; color: #A61B1B; border-radius: 10px; padding: 10px 12px; font-size: .9rem; margin: 0 0 12px; }
+.ent-boton { width: 100%; height: 54px; border: 0; border-radius: 14px; cursor: pointer; color: #fff; font-size: 1.05rem; font-weight: 700;
+  background: linear-gradient(135deg, #3448D0, #1F2A80); box-shadow: 0 8px 20px rgba(31,42,128,.32); display: flex; align-items: center; justify-content: center; gap: 10px;
+  transition: transform .12s, box-shadow .12s, filter .12s; }
+.ent-boton:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(31,42,128,.38); }
+.ent-boton:active:not(:disabled) { transform: translateY(1px); }
+.ent-boton:disabled { filter: grayscale(.4) opacity(.6); cursor: default; box-shadow: none; }
+.ent-giro { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; animation: ent-gira .8s linear infinite; }
+.ent-ayuda { text-align: center; color: var(--apagado); font-size: .84rem; margin: 16px 0 0; }
+.agitar { animation: ent-agita .42s both !important; }
+@keyframes ent-sube { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes ent-gira { to { transform: rotate(360deg); } }
+@keyframes ent-agita { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
+
+@media (min-width: 1000px) {
+  .ent { grid-template-rows: none; grid-template-columns: minmax(0, 1.05fr) minmax(460px, .95fr); }
+  .ent-marca { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; padding: 64px 72px; }
+  .ent-marca::after { left: auto; top: -10%; bottom: -10%; right: -46px; width: 92px; height: auto; border-radius: 50% 0 0 50%; }
+  .ent-logo img { width: 300px; }
+  .ent-lema { display: block; margin-top: 44px; max-width: 520px; animation: ent-sube .6s .15s both; }
+  .ent-lema h2 { font-family: var(--condensada); font-size: 2.6rem; line-height: 1.05; margin: 0 0 22px; }
+  .ent-lema ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  .ent-lema li { display: flex; align-items: center; gap: 14px; font-size: 1.08rem; color: rgba(255,255,255,.9); }
+  .ent-lema li span { width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,.12); display: grid; place-items: center; flex: none; }
+  .ent-pie { display: block; position: absolute; bottom: 28px; left: 72px; font-size: .82rem; color: rgba(255,255,255,.55); letter-spacing: .04em; }
+  .ent-form-zona { align-items: center; margin: 0; padding: 40px; }
+  .ent-form { padding: 38px 36px 30px; box-shadow: none; background: transparent; max-width: 400px; }
+  .ent-campo input { background: #fff; }
+}
+@media (prefers-reduced-motion: reduce) { .ent-logo, .ent-form, .ent-lema { animation: none; } }

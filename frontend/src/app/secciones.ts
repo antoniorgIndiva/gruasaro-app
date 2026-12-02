@@ -7,7 +7,7 @@ export function SECCIONES(u: Usuario | null): Seccion[] {
   const l: Seccion[] = [{ ruta: '/', texto: 'Hoy', icono: 'hoy', desc: 'Jornada, portes y equipo' }];
   if (esGestion(u)) {
     l.push({ ruta: '/agenda', texto: 'Agenda', icono: 'agenda', desc: 'Portes asignados y DeCA' },
-      { ruta: '/servicios', texto: 'Servicios', icono: 'servicios', desc: 'Albaranes con fotos y firma' },
+      { ruta: '/portes', texto: 'Portes', icono: 'servicios', desc: 'Portes hechos: albaranes con fotos y firma' },
       { ruta: '/resumen', texto: 'Resumen', icono: 'resumen', desc: 'Cifras del mes y avisos' },
       { ruta: '/facturas', texto: 'Facturas', icono: 'facturas', desc: 'Emisión, cobros y reclamaciones' },
       { ruta: '/gastos', texto: 'Gastos', icono: 'gastos', desc: 'Taller, gasoil, seguros…' },
@@ -17,7 +17,7 @@ export function SECCIONES(u: Usuario | null): Seccion[] {
       { ruta: '/flota', texto: 'Flota', icono: 'flota', desc: 'Camiones, ITV, seguro y tacógrafo' },
       { ruta: '/ajustes', texto: 'Ajustes', icono: 'ajustes', desc: 'Datos de empresa y logo' });
   } else {
-    if (conduce(u)) l.push({ ruta: '/servicios', texto: 'Servicios', icono: 'servicios', desc: 'Mis albaranes' });
+    if (conduce(u)) l.push({ ruta: '/portes', texto: 'Portes', icono: 'servicios', desc: 'Mis portes y albaranes' });
     l.push({ ruta: '/fichajes', texto: 'Fichajes', icono: 'fichajes', desc: 'Mi registro de jornada' },
       { ruta: '/flota', texto: 'Flota', icono: 'flota', desc: 'Camiones' });
   }

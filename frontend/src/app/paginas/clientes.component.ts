@@ -34,7 +34,7 @@ const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().normalize
         <dt>Contacto</dt><dd>{{ fc.c.contacto || '—' }}</dd><dt>Teléfono</dt><dd>{{ fc.c.telefono || '—' }}</dd>
         <dt>Email</dt><dd>{{ fc.c.email || '—' }}</dd>
         <dt>Dirección</dt><dd>{{ direccion(fc.c) }}</dd>
-        <dt>Tarifa</dt><dd>{{ +fc.c.tarifa_servicio || +fc.c.tarifa_km || +fc.c.tarifa_hora ? eur(fc.c.tarifa_servicio) + ' por servicio, ' + eur(fc.c.tarifa_km) + '/km, ' + eur(fc.c.tarifa_hora) + '/h' : 'Precio a mano en cada albarán' }}</dd>
+        <dt>Tarifa</dt><dd>{{ +fc.c.tarifa_servicio || +fc.c.tarifa_km || +fc.c.tarifa_hora ? eur(fc.c.tarifa_servicio) + ' por porte, ' + eur(fc.c.tarifa_km) + '/km, ' + eur(fc.c.tarifa_hora) + '/h' : 'Precio a mano en cada albarán' }}</dd>
         <dt>Pago</dt><dd>{{ fc.c.dias_pago }} días</dd></dl>
         @if (fc.c.notas) { <p class="nota">{{ fc.c.notas }}</p> }</div>
       <div class="kpis">
@@ -68,7 +68,7 @@ const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().normalize
         </div>
         <h3>Tarifa y cobro</h3>
         <div class="dos">
-          <label class="campo"><span>Por servicio (€)</span><input name="ts" type="number" step="0.01" min="0" [(ngModel)]="f.tarifa_servicio"></label>
+          <label class="campo"><span>Por porte (€)</span><input name="ts" type="number" step="0.01" min="0" [(ngModel)]="f.tarifa_servicio"></label>
           <label class="campo"><span>Por km (€)</span><input name="tk" type="number" step="0.001" min="0" [(ngModel)]="f.tarifa_km"></label>
         </div>
         <div class="dos">

@@ -31,7 +31,7 @@ interface Linea { a: Albaran; incluir: boolean; importe: number; descripcion: st
   <div class="chips">@for (c of filtros; track c[0]) { <button class="chip" [attr.aria-pressed]="filtro() === c[0]" (click)="filtro.set(c[0])">{{ c[1] }}</button> }</div>
   <div class="lista">@for (f of visibles(); track f.id) {
     <button class="item" (click)="ver.set(f)">
-      <div class="crece"><div class="t">{{ f.codigo }}</div><div class="s">{{ f.cliente['nombre'] }}, {{ fechaCorta(f.fecha) }}, {{ f.lineas.length }} servicios</div></div>
+      <div class="crece"><div class="t">{{ f.codigo }}</div><div class="s">{{ f.cliente['nombre'] }}, {{ fechaCorta(f.fecha) }}, {{ f.lineas.length }} {{ f.lineas.length === 1 ? 'porte' : 'portes' }}</div></div>
       <div class="columna"><b class="importe">{{ eur(f.total) }}</b><span class="pill" [class]="clase(f)">{{ estado(f) }}</span></div>
     </button> } @empty { <p class="nota" style="padding:14px">Ninguna factura con este filtro.</p> }</div>
 
@@ -43,7 +43,7 @@ interface Linea { a: Albaran; incluir: boolean; importe: number; descripcion: st
           @for (c of m.clientesActivos(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }</select></label>
         <label class="campo"><span>Mes</span><input type="month" [(ngModel)]="mesFactura" (ngModelChange)="cargarLineas()"></label>
       </div>
-      @if (clienteId && !lineas().length) { <p class="nota">Este cliente no tiene servicios sin facturar en ese mes.</p> }
+      @if (clienteId && !lineas().length) { <p class="nota">Este cliente no tiene portes sin facturar en ese mes.</p> }
       @for (l of lineas(); track l.a.id) {
         <label class="linea"><input type="checkbox" [(ngModel)]="l.incluir" (ngModelChange)="recalcular()">
           <span class="crece nota">{{ l.descripcion }} @if (!l.a.con_firma) { <span class="pill aviso-p">Sin firma</span> }</span>
@@ -153,7 +153,7 @@ export class FacturasComponent {
     } catch (e) { this.error.set(textoError(e)); }
   }
   async rectificar(f: Factura) {
-    const motivo = prompt(`Se emitirá una factura rectificativa que anula la ${f.codigo} por completo y sus servicios volverán a quedar por facturar. Motivo:`);
+    const motivo = prompt(`Se emitirá una factura rectificativa que anula la ${f.codigo} por completo y sus portes volverán a quedar por facturar. Motivo:`);
     if (!motivo || motivo.trim().length < 5) return;
     try { const r = await firstValueFrom(this.http.post<Factura>(`/api/facturas/${f.id}/rectificar`, { motivo: motivo.trim() })); await this.cargar(); this.ver.set(r); }
     catch (e) { this.error.set(textoError(e)); }

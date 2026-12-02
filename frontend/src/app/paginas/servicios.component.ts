@@ -16,7 +16,7 @@ type Filtro = 'todos' | 'porfacturar' | 'sinfirma' | 'facturados';
   selector: 'app-servicios',
   imports: [FormsModule, AlbaranFormComponent, AlbaranDetalleComponent],
   template: `
-  <div class="fila entre"><h1 class="titulo">{{ auth.gestion() ? 'Servicios' : 'Mis servicios' }}</h1>
+  <div class="fila entre"><h1 class="titulo">{{ auth.gestion() ? 'Portes' : 'Mis portes' }}</h1>
     @if (auth.gestion()) { <button class="btn primario" (click)="nuevo.set(true)">Añadir</button> }</div>
   <div class="fila envuelve">
     <input type="month" class="chip" [ngModel]="mes()" (ngModelChange)="cambiarMes($event)" aria-label="Mes">
@@ -26,7 +26,7 @@ type Filtro = 'todos' | 'porfacturar' | 'sinfirma' | 'facturados';
     }
   </div>
   <div class="chips">@for (c of filtros; track c[0]) { <button class="chip" [attr.aria-pressed]="filtro() === c[0]" (click)="filtro.set(c[0])">{{ c[1] }}</button> }</div>
-  @if (auth.gestion() && visibles().length) { <p class="nota">{{ visibles().length }} servicios, {{ eur(total()) }}</p> }
+  @if (auth.gestion() && visibles().length) { <p class="nota">{{ visibles().length }} {{ visibles().length === 1 ? 'porte' : 'portes' }}, {{ eur(total()) }}</p> }
   <div class="lista">
     @for (a of visibles(); track a.id) {
       <button class="item" (click)="detalle.set(a)">
@@ -36,7 +36,7 @@ type Filtro = 'todos' | 'porfacturar' | 'sinfirma' | 'facturados';
         <div class="columna">@if (auth.gestion()) { <b class="importe">{{ eur(a.importe) }}</b> }
           <span class="pill" [class.ok]="a.factura_id" [class.aviso-p]="a.pendiente || (!a.con_firma && !a.factura_id)">{{ a.pendiente ? 'Sin enviar' : a.factura_id ? 'Facturado' : a.con_firma ? 'Por facturar' : 'Sin firma' }}</span></div>
       </button>
-    } @empty { <p class="nota" style="padding:14px">No hay servicios con este filtro.</p> }
+    } @empty { <p class="nota" style="padding:14px">No hay portes con este filtro.</p> }
   </div>
   @if (nuevo()) { <app-albaran-form (cerrar)="nuevo.set(false); $event && cargar()" /> }
   @if (detalle(); as a) { <app-albaran-detalle [a]="a" (cerrar)="detalle.set(null); $event && cargar()" /> }`,

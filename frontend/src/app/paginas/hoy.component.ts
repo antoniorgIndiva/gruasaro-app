@@ -39,7 +39,7 @@ interface FichaEquipo {
     <div class="kpis kpis-hoy">
       <div class="kpi lead"><b>{{ kpiCamiones().valor }}</b><span>{{ kpiCamiones().texto }}</span></div>
       <div class="kpi"><b>{{ hechos(portesHoy()) }} de {{ portesActivos().length }}</b><span>portes hechos hoy{{ enCurso().length ? ', ' + enCurso().length + ' en curso' : '' }}{{ sinDeca() ? ', ' + sinDeca() + ' sin DeCA' : '' }}</span></div>
-      <div class="kpi"><b>{{ eur(suma(albaranesHoy())) }}</b><span>en {{ albaranesHoy().length }} {{ albaranesHoy().length === 1 ? 'servicio' : 'servicios' }} hoy{{ sinFirma() ? ', ' + sinFirma() + ' sin firma' : '' }}</span></div>
+      <div class="kpi"><b>{{ eur(suma(albaranesHoy())) }}</b><span>en {{ albaranesHoy().length }} {{ albaranesHoy().length === 1 ? 'porte hecho' : 'portes hechos' }} hoy{{ sinFirma() ? ', ' + sinFirma() + ' sin firma' : '' }}</span></div>
       <div class="kpi"><b>{{ trabajando() }} de {{ plantilla() }}</b><span>personas trabajando ahora</span></div>
     </div>
   }
@@ -66,10 +66,10 @@ interface FichaEquipo {
       </section>
 
       <section class="panel o-portes">
-        <div class="panel-cab"><h2>Portes de hoy</h2><a class="btn chico" routerLink="/agenda">Agenda</a></div>
+        <div class="panel-cab"><h2>Agenda de hoy</h2><a class="btn chico" routerLink="/agenda">Ver agenda</a></div>
         @if (portesOrden().length) {
           <table class="tabla">
-            <thead><tr><th>Hora</th><th>Conductor</th><th>Servicio</th><th>Cliente</th><th>DeCA</th><th>Estado</th></tr></thead>
+            <thead><tr><th>Hora</th><th>Conductor</th><th>Porte</th><th>Cliente</th><th>DeCA</th><th>Estado</th></tr></thead>
             <tbody>@for (p of portesOrden(); track p.id) {
               <tr [class.apagado]="p.estado === 'anulado'">
                 <td class="num">{{ p.hora || '—' }}</td>
@@ -84,10 +84,10 @@ interface FichaEquipo {
       </section>
 
       <section class="panel o-servicios">
-        <div class="panel-cab"><h2>Servicios de hoy</h2><a class="btn chico" routerLink="/servicios">Todos</a></div>
+        <div class="panel-cab"><h2>Portes hechos hoy</h2><a class="btn chico" routerLink="/portes">Todos</a></div>
         @if (albaranesHoy().length) {
           <table class="tabla">
-            <thead><tr><th>Nº</th><th>Hora</th><th>Conductor</th><th>Servicio</th><th>Cliente</th><th class="der">Importe</th><th>Firma</th></tr></thead>
+            <thead><tr><th>Albarán</th><th>Hora</th><th>Conductor</th><th>Porte</th><th>Cliente</th><th class="der">Importe</th><th>Firma</th></tr></thead>
             <tbody>@for (a of albaranesHoy(); track a.id) {
               <tr class="pulsable" (click)="detalle.set(a)">
                 <td class="num">{{ a.numero ?? '—' }}</td><td class="num">{{ a.hora || '—' }}</td>
@@ -98,7 +98,7 @@ interface FichaEquipo {
                 <td><span class="pill" [class.ok]="a.con_firma" [class.aviso-p]="!a.con_firma">{{ a.pendiente ? 'Sin enviar' : a.con_firma ? 'Firmado' : 'Sin firma' }}</span></td>
               </tr> }</tbody>
           </table>
-        } @else { <p class="nota">Todavía no se ha registrado ningún servicio hoy.</p> }
+        } @else { <p class="nota">Todavía no se ha hecho ningún porte hoy.</p> }
       </section>
     }
   </div>
@@ -134,7 +134,7 @@ interface FichaEquipo {
           <span class="pill" [class.ok]="!j.pendiente" [class.aviso-p]="j.pendiente">{{ j.pendiente ? 'Sin enviar' : 'En jornada' }}</span>
         </div>
         <div class="acciones">
-          <button class="btn primario" (click)="nuevoAlbaran(null)">Registrar servicio</button>
+          <button class="btn primario" (click)="nuevoAlbaran(null)">Hacer albarán</button>
           <button class="btn" (click)="abrirCierre()">Cerrar jornada</button>
         </div>
       </section>
@@ -172,14 +172,14 @@ interface FichaEquipo {
     }
 
     @if (!auth.gestion()) {
-      <h3>Mis servicios de hoy</h3>
+      <h3>Mis portes hechos hoy</h3>
       @if (misAlbaranes().length) {
         <div class="lista">@for (a of misAlbaranes(); track a.id) {
           <button class="item" (click)="detalle.set(a)">
             <div class="crece"><div class="t">{{ ruta(a) }}</div><div class="s">{{ tipos[a.tipo] }} de {{ a.maquina || 'maquinaria' }}, {{ m.nombreCliente(a.cliente_id) }}</div></div>
             <span class="pill" [class.aviso-p]="a.pendiente || !a.con_firma">{{ a.pendiente ? 'Sin enviar' : a.con_firma ? 'Firmado' : 'Sin firma' }}</span>
           </button> }</div>
-      } @else { <p class="nota">{{ t.jornada() ? 'Cuando termines una carga o descarga, regístrala con fotos y la firma del receptor.' : 'Empieza la jornada para registrar servicios.' }}</p> }
+      } @else { <p class="nota">{{ t.jornada() ? 'Cuando termines una carga o descarga, regístrala con fotos y la firma del receptor.' : 'Empieza la jornada para hacer albaranes.' }}</p> }
     }
     </div>
   }
@@ -231,7 +231,7 @@ interface FichaEquipo {
             <div class="s">{{ e.texto }}</div>
             @if (e.jornada) { <div class="s">{{ m.nombreVehiculo(e.jornada.vehiculo_id) }}: {{ e.jornada.fin ? 'jornada cerrada, ' + ((e.jornada.km_fin ?? 0) - e.jornada.km_inicio) + ' km' : 'salió a las ' + hhmm(e.jornada.inicio) }}</div> }
             @for (p of e.curso; track p.id) { <div class="s curso">En curso: {{ ruta(p) }} ({{ m.nombreCliente(p.cliente_id) }})</div> }
-            @if (e.portes.length || e.albaranes.length) { <div class="s">{{ e.portes.length ? hechos(e.portes) + ' de ' + e.portes.length + ' portes' : '' }}{{ e.portes.length && e.albaranes.length ? ', ' : '' }}{{ e.albaranes.length ? e.albaranes.length + (e.albaranes.length === 1 ? ' servicio, ' : ' servicios, ') + eur(suma(e.albaranes)) : '' }}</div> }
+            @if (e.portes.length || e.albaranes.length) { <div class="s">{{ e.portes.length ? hechos(e.portes) + ' de ' + e.portes.length + ' portes' : '' }}{{ e.portes.length && e.albaranes.length ? ', ' : '' }}{{ e.albaranes.length ? e.albaranes.length + (e.albaranes.length === 1 ? ' albarán, ' : ' albaranes, ') + eur(suma(e.albaranes)) : '' }}</div> }
           </div>
         </div>
       } @empty {
@@ -471,7 +471,7 @@ export class HoyComponent implements OnDestroy {
   }
 
   nuevoAlbaran(p: Porte | null) {
-    if (!this.t.jornada() && !this.auth.gestion()) { alert('Empieza la jornada antes de registrar servicios'); return; }
+    if (!this.t.jornada() && !this.auth.gestion()) { alert('Empieza la jornada antes de hacer albaranes'); return; }
     this.porteAlbaran.set(p); this.formAlbaran.set(true);
   }
   albaranCerrado(ok: boolean) { this.formAlbaran.set(false); if (ok) this.cargar(); }

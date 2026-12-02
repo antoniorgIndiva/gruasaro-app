@@ -18,7 +18,7 @@ import { FirmaComponent } from './firma.component';
       <div class="hoja-cab"><h2>Nuevo albarán</h2><button type="button" class="x" (click)="cerrar.emit(false)" aria-label="Cerrar">✕</button></div>
       <label class="campo"><span>Cliente</span><app-cliente-select [(valor)]="f.cliente_id" /></label>
       <div class="campo"><span>Tipo</span>
-        <div class="seg" role="group" aria-label="Tipo de servicio">
+        <div class="seg" role="group" aria-label="Tipo de porte">
           @for (t of tipos; track t[0]) { <button type="button" [attr.aria-pressed]="f.tipo === t[0]" (click)="f.tipo = t[0]">{{ t[1] }}</button> }
         </div>
       </div>

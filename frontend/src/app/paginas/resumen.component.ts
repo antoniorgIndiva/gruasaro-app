@@ -13,18 +13,18 @@ import { eur, fechaCorta, mesLocal } from '../core/util';
   <input type="month" class="chip" [ngModel]="mes()" (ngModelChange)="cambiar($event)" aria-label="Mes" style="margin-bottom:12px">
   @if (r(); as r) {
     <div class="kpis">
-      <div class="kpi lead"><b>{{ eur(r.por_facturar.importe) }}</b><span>por facturar en {{ r.por_facturar.albaranes }} servicios</span></div>
+      <div class="kpi lead"><b>{{ eur(r.por_facturar.importe) }}</b><span>por facturar en {{ r.por_facturar.albaranes }} portes</span></div>
       <div class="kpi"><b>{{ eur(r.pendiente_cobro.importe) }}</b><span>pendiente de cobro{{ r.pendiente_cobro.vencidas ? ', ' + r.pendiente_cobro.vencidas + ' vencidas' : '' }}</span></div>
-      <div class="kpi"><b>{{ eur(r.servicios_mes.importe) }}</b><span>en {{ r.servicios_mes.albaranes }} servicios este mes</span></div>
+      <div class="kpi"><b>{{ eur(r.servicios_mes.importe) }}</b><span>en {{ r.servicios_mes.albaranes }} portes este mes</span></div>
       <div class="kpi"><b>{{ r.km_mes.toLocaleString('es-ES') }}</b><span>km en jornadas cerradas</span></div>
       <div class="kpi"><b>{{ eur(r.gastos_mes) }}</b><span>gastos del mes</span></div>
     </div>
-    @if (r.por_facturar.albaranes) { <a class="btn primario bloque" routerLink="/facturas">Facturar servicios pendientes</a> }
+    @if (r.por_facturar.albaranes) { <a class="btn primario bloque" routerLink="/facturas">Facturar portes pendientes</a> }
     <h3>Importe por conductor</h3>
     <div class="lista">@for (p of r.por_conductor; track p.conductor_id) {
       <div class="item bloque-item"><div class="fila entre"><b>{{ p.nombre }}</b><b class="importe">{{ eur(p.importe) }}</b></div>
         <div class="barra"><i [style.width.%]="max() ? 100 * p.importe / max() : 0"></i></div>
-        <div class="s">{{ p.servicios }} servicio{{ p.servicios === 1 ? '' : 's' }}{{ p.km ? ', ' + p.km + ' km' : '' }}, {{ p.porcentaje }} % del mes</div></div> }</div>
+        <div class="s">{{ p.servicios }} porte{{ p.servicios === 1 ? '' : 's' }}{{ p.km ? ', ' + p.km + ' km' : '' }}, {{ p.porcentaje }} % del mes</div></div> }</div>
     <h3>Avisos de caducidad</h3>
     @if (r.avisos.length) {
       <div class="lista">@for (a of r.avisos; track a.ref + a.documento) {
