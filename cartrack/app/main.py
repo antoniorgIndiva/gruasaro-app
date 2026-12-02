@@ -11,7 +11,7 @@ from datetime import datetime
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from .cartrack import CartrackClient, norm_plate
+from .cartrack import CartrackClient, CartrackError, norm_plate, normalize_vehicle
 from .config import Settings, get_settings
 from .db import DB
 from .sync import Syncer
@@ -66,6 +66,18 @@ def build_app(s: Settings | None = None, *, transport=None, start_sync: bool = T
     def vehiculos():
         """Estado actual de cada camión: posición, contacto, velocidad, km y combustible."""
         return db.query("SELECT * FROM vehiculos_estado ORDER BY matricula")
+
+    @app.get("/api/catalogo", dependencies=[Depends(auth)])
+    async def catalogo():
+        """Ficha de cada camión tal como está dada de alta en Cartrack (consulta en directo)."""
+        syncer = getattr(app.state, "syncer", None)
+        if not syncer:
+            raise HTTPException(503, "Cartrack sin configurar")
+        try:
+            rows = await syncer.client.get_all(s.path_vehicles)
+        except CartrackError as exc:
+            raise HTTPException(502, f"Cartrack no responde: {exc}")
+        return [v for v in (normalize_vehicle(r) for r in rows) if v]
 
     @app.get("/api/vehiculos/{matricula}", dependencies=[Depends(auth)])
     def vehiculo(matricula: str):

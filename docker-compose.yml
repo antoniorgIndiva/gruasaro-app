@@ -28,6 +28,7 @@ services:
       CARTRACK_URL: ${CARTRACK_URL:-}
       CARTRACK_APP_TOKEN: ${CARTRACK_APP_TOKEN:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_MAPS_KEY: ${GOOGLE_MAPS_KEY:-}
       DECA_MODO: ${DECA_MODO:-simulado}
     volumes:
       - archivos:/srv/datos

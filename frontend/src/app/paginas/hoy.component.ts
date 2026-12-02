@@ -378,10 +378,12 @@ export class HoyComponent implements OnDestroy {
     this.rango(b) - this.rango(a) || (a.nombre ?? a.matricula).localeCompare(b.nombre ?? b.matricula, 'es', { numeric: true })));
   sinFlota = computed(() => this.camiones().filter(c => !c.vehiculo_id));
   sinFlotaTxt = computed(() => this.sinFlota().map(c => c.matricula).join(', '));
-  puntos = computed<PuntoMapa[]>(() => this.camiones().filter(c => c.lat != null && c.lon != null).map(c => ({
-    id: c.matricula, lat: c.lat!, lon: c.lon!, etiqueta: this.etiqueta(c), color: this.color(c),
-    titulo: `${c.nombre ?? c.matricula}${this.conductorDe(c) ? ', ' + this.conductorDe(c) : ''}`,
-  })));
+  puntos = computed<PuntoMapa[]>(() => this.camiones().filter(c => c.lat != null && c.lon != null).map(c => {
+    const v = Math.round(c.velocidad ?? 0), con = this.conductorDe(c);
+    return { id: c.matricula, lat: c.lat!, lon: c.lon!, color: this.color(c), nombre: c.nombre ?? c.matricula,
+      detalle: c.contacto && v > 3 ? `${v} km/h${con ? ', ' + con : ''}` : con || undefined,
+      titulo: `${c.nombre ?? c.matricula}: ${this.estadoCamion(c)}` };
+  }));
 
   private rango(c: CamionCartrack) { return c.contacto && (c.velocidad ?? 0) > 3 ? 2 : c.contacto ? 1 : 0; }
   color(c: CamionCartrack) { return ['#566570', '#9A5B00', '#2A7548'][this.rango(c)]; }

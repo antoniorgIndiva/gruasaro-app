@@ -61,24 +61,43 @@ def vehiculos(_: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get
     return {"configurado": True, "vehiculos": out}
 
 
+COLORES = {"white": "Blanco", "black": "Negro", "red": "Rojo", "blue": "Azul", "green": "Verde", "yellow": "Amarillo",
+           "orange": "Naranja", "grey": "Gris", "gray": "Gris", "silver": "Plata", "brown": "Marrón"}
+CAMPOS = ("marca", "modelo", "anio", "color", "bastidor", "cartrack_id")
+
+
 @router.post("/importar")
 def importar(_: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_db)):
-    """Da de alta en la flota los camiones de Cartrack que aún no están (por matrícula)."""
-    datos = _consultar("/api/vehiculos")
+    """Da de alta en la flota los camiones de Cartrack que aún no están (por matrícula), con su marca, modelo,
+    año, color y bastidor. A los que ya están les completa esos datos si les faltan (no pisa lo escrito a mano)."""
+    from fastapi import HTTPException
+    datos = _consultar("/api/catalogo") or _consultar("/api/vehiculos")
     if datos is None:
-        from fastapi import HTTPException
         raise HTTPException(503, "No se puede leer Cartrack ahora mismo")
     existentes = db.scalars(select(Vehiculo)).all()
-    por_mat = {norm(v.matricula) for v in existentes if v.matricula}
+    por_mat = {norm(v.matricula): v for v in existentes if v.matricula}
     numeros = [int(x) for v in existentes for x in re.findall(r"\d+", v.nombre or "")[:1]]
     n = max(numeros, default=0)
-    nuevos = []
+    nuevos, actualizados = [], []
     for d in sorted(datos, key=lambda x: x.get("matricula") or ""):
         m = norm(d.get("matricula"))
-        if not m or m in por_mat:
+        if not m:
             continue
-        n += 1
-        v = Vehiculo(nombre=f"Camión {n}", matricula=m, activo=True)
-        db.add(v); nuevos.append(v); por_mat.add(m)
+        ficha = {k: d.get(k) for k in CAMPOS}
+        if ficha.get("color"):
+            ficha["color"] = COLORES.get(str(ficha["color"]).lower(), ficha["color"])
+        v = por_mat.get(m)
+        if v is None:
+            n += 1
+            v = Vehiculo(nombre=d.get("nombre") or f"Camión {n}", matricula=m, activo=True,
+                         **{k: x for k, x in ficha.items() if x is not None})
+            db.add(v); nuevos.append(v); por_mat[m] = v
+        else:
+            cambios = {k: x for k, x in ficha.items() if x is not None and getattr(v, k) in (None, "")}
+            for k, x in cambios.items():
+                setattr(v, k, x)
+            if cambios:
+                actualizados.append(v)
     db.commit()
-    return {"creados": [{"id": str(v.id), "nombre": v.nombre, "matricula": v.matricula} for v in nuevos]}
+    f = lambda v: {"id": str(v.id), "nombre": v.nombre, "matricula": v.matricula}
+    return {"creados": [f(v) for v in nuevos], "actualizados": [f(v) for v in actualizados]}

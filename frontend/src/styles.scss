@@ -313,3 +313,20 @@ select.chip { padding: 6px 10px; }
 .sp-ruta { line-height: 1.25; }
 .sp-s { color: var(--apagado); font-size: .78rem; }
 .sem-vacio { color: var(--apagado); font-size: .8rem; text-align: center; margin: 14px 0; }
+
+/* Marcadores de camión en el mapa */
+.mapa-caja { position: relative; }
+.mapa-fuente { position: absolute; right: 10px; bottom: 7px; z-index: 500; font-size: 10.5px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.85); pointer-events: none; }
+.mc-icono { background: none; border: 0; }
+.mc { position: absolute; transform: translate(-50%, calc(-100% - 9px)); display: flex; align-items: center; gap: 7px;
+  background: #fff; color: #17222A; padding: 4px 11px 4px 4px; border-radius: 999px; white-space: nowrap; cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0,0,0,.35); font: 650 12.5px/1.15 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; transition: transform .12s; }
+.mc::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.mc:hover { transform: translate(-50%, calc(-100% - 11px)); }
+.mc-ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.mc-txt small { display: block; font-weight: 500; font-size: 11px; color: #566570; }
+.mc.sel { background: #1F2A80; color: #fff; box-shadow: 0 0 0 3px #F5B700, 0 3px 12px rgba(0,0,0,.4); }
+.mc.sel::after { border-top-color: #1F2A80; }
+.mc.sel .mc-txt small { color: rgba(255,255,255,.75); }
+/* Evita las finas líneas entre teselas en pantallas de alta densidad */
+.leaflet-tile-container img.leaflet-tile { width: 256.5px !important; height: 256.5px !important; }

@@ -156,6 +156,9 @@ def test_cartrack_todos_e_importar(client, escena, monkeypatch):
     def falso(ruta):
         if ruta.startswith("/api/resumen-dia"):
             return [{"matricula": v["matricula"], "km": 42.5, "segundos_marcha": 3600, "viajes": 2}]
+        if ruta == "/api/catalogo":
+            return [{"matricula": v["matricula"], "marca": "Iveco", "modelo": "Stralis", "anio": 2009, "color": "White", "bastidor": "X1"},
+                    {"matricula": nueva, "marca": "Isuzu", "modelo": "N Series", "anio": 2019, "color": "White", "bastidor": "JAL1", "cartrack_id": "455"}]
         if ruta == "/api/vehiculos":
             return [{"matricula": v["matricula"], "lat": 39.0, "lon": -1.8, "velocidad": 70, "contacto": 1, "odometro_km": 1000},
                     {"matricula": nueva, "lat": 38.9, "lon": -1.9, "velocidad": 0, "contacto": 0, "odometro_km": 5}]
@@ -165,7 +168,13 @@ def test_cartrack_todos_e_importar(client, escena, monkeypatch):
     por = {x["matricula"]: x for x in r["vehiculos"]}
     assert por[v["matricula"]]["vehiculo_id"] == v["id"] and por[v["matricula"]]["km_hoy"] == 42.5
     assert por[nueva]["vehiculo_id"] is None and por[nueva]["contacto"] is False
-    creados = client.post("/api/cartrack/importar", headers=he).json()["creados"]
+    r = client.post("/api/cartrack/importar", headers=he).json()
+    creados = r["creados"]
     assert [c["matricula"] for c in creados] == [nueva] and creados[0]["nombre"].startswith("Camión ")
-    assert client.post("/api/cartrack/importar", headers=he).json()["creados"] == []
+    assert [a["matricula"] for a in r["actualizados"]] == [v["matricula"]]
+    flota = {x["matricula"]: x for x in client.get("/api/vehiculos", headers=he).json()}
+    assert flota[nueva]["marca"] == "Isuzu" and flota[nueva]["anio"] == 2019 and flota[nueva]["color"] == "Blanco"
+    assert flota[v["matricula"]]["modelo"] == "Stralis"
+    assert client.post("/api/cartrack/importar", headers=he).json() == {"creados": [], "actualizados": []}
+    assert client.get("/api/mapa/config", headers=he).json() == {"proveedor": "pnoa"}
     assert client.post("/api/cartrack/importar", headers=escena["hc"]).status_code == 403

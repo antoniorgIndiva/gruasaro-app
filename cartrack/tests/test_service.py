@@ -7,7 +7,7 @@ import dataclasses
 import httpx
 from fastapi.testclient import TestClient
 
-from app.cartrack import normalize_status, normalize_trip, norm_plate, to_ts
+from app.cartrack import normalize_status, normalize_trip, normalize_vehicle, norm_plate, to_ts
 from app.config import get_settings
 from app.main import build_app
 
@@ -97,3 +97,10 @@ def test_reintenta_ante_429():
         c = CartrackClient("https://x/rest", "u", "k", transport=httpx.MockTransport(handler), backoff=0)
         r = await c.get("/vehicles/status"); await c.close(); return r
     assert asyncio.run(run()) == {"data": []} and n["c"] == 3
+
+
+def test_ficha_vehiculo():
+    v = normalize_vehicle({"vehicle_id": 455219944, "registration": "7635KTJ", "manufacturer": "Isuzu", "model": "N Series",
+                           "model_year": 2019, "colour": "White", "chassis_number": "JALFRR90MF7000612", "vehicle_name": None})
+    assert v == {"matricula": "7635KTJ", "cartrack_id": "455219944", "marca": "Isuzu", "modelo": "N Series", "anio": 2019,
+                 "color": "White", "bastidor": "JALFRR90MF7000612", "nombre": None}

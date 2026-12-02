@@ -21,6 +21,12 @@ export interface Vehiculo {
   nombre: string;
   matricula: string | null;
   tipo: string | null;
+  marca?: string | null;
+  modelo?: string | null;
+  anio?: number | null;
+  color?: string | null;
+  bastidor?: string | null;
+  cartrack_id?: string | null;
   itv: string | null;
   seguro: string | null;
   tacografo: string | null;

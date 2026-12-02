@@ -241,6 +241,26 @@ def normalize_trip(row: dict, default_plate: str = "", odometer_unit: str = "m")
     )
 
 
+def normalize_vehicle(row: dict) -> dict | None:
+    """Ficha del camión en Cartrack (marca, modelo, año, bastidor…)."""
+    plate = norm_plate(pick(row, "registration", "vehicle_registration", "registration_number", "plate"))
+    if not plate:
+        return None
+    anio = pick(row, "model_year", "year")
+    try:
+        anio = int(anio) if anio not in (None, "") else None
+    except (TypeError, ValueError):
+        anio = None
+    limpio = lambda v: (str(v).strip() or None) if v not in (None, "") else None
+    return {
+        "matricula": plate, "cartrack_id": limpio(pick(row, "vehicle_id", "id")),
+        "marca": limpio(pick(row, "manufacturer", "make", "brand")), "modelo": limpio(pick(row, "model")),
+        "anio": anio, "color": limpio(pick(row, "colour", "color")),
+        "bastidor": limpio(pick(row, "chassis_number", "vin")),
+        "nombre": limpio(pick(row, "vehicle_name", "client_vehicle_description", "name")),
+    }
+
+
 def normalize_many(rows: Iterable[dict], fn, **kw) -> list:
     out = []
     for r in rows:

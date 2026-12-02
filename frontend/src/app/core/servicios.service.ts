@@ -56,6 +56,6 @@ export class ServiciosService {
 
   /** Da de alta en la flota los camiones de Cartrack que aún no están. */
   importarCartrack() {
-    return firstValueFrom(this.http.post<{ creados: { id: string; nombre: string; matricula: string }[] }>('/api/cartrack/importar', {}));
+    return firstValueFrom(this.http.post<{ creados: { id: string; nombre: string; matricula: string }[]; actualizados?: { id: string; nombre: string; matricula: string }[] }>('/api/cartrack/importar', {}));
   }
 }

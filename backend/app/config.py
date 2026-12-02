@@ -22,6 +22,7 @@ class Settings:
     cartrack_token: str = ""
     anthropic_api_key: str = ""     # opcional: lectura automática de tickets
     deca_modo: str = "simulado"     # simulado | saycu (cuando haya API)
+    google_maps_key: str = ""       # opcional: fondo de satélite de Google (Map Tiles API)
 
 
 @lru_cache
@@ -40,4 +41,5 @@ def get_settings() -> Settings:
         cartrack_token=os.environ.get("CARTRACK_APP_TOKEN", ""),
         anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
         deca_modo=os.environ.get("DECA_MODO", "simulado"),
+        google_maps_key=os.environ.get("GOOGLE_MAPS_KEY", ""),
     )

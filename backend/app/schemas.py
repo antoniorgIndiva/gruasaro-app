@@ -85,6 +85,11 @@ class VehiculoIn(Base_):
     nombre: str = Field(min_length=1, max_length=80)
     matricula: str | None = Field(None, max_length=20)
     tipo: str | None = Field(None, max_length=40)
+    marca: str | None = Field(None, max_length=40)
+    modelo: str | None = Field(None, max_length=60)
+    anio: int | None = Field(None, ge=1950, le=2100)
+    color: str | None = Field(None, max_length=30)
+    bastidor: str | None = Field(None, max_length=40)
     itv: date | None = None
     seguro: date | None = None
     tacografo: date | None = None
