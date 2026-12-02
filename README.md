@@ -48,6 +48,18 @@ Archivos (fotos, firmas, tickets, logo) en el volumen `archivos` (`/srv/datos`),
 
 ## Desarrollo en local
 
+**Solo la interfaz, contra el servidor de pruebas** (sin instalar Python ni PostgreSQL):
+
+```bash
+cd frontend
+npm ci
+npm run start:pruebas      # abre http://localhost:4200 con los datos del servidor de pruebas
+```
+
+Los cambios en `frontend/src` se ven al instante en el navegador. Ojo: los datos que metas son los del servidor de pruebas.
+
+**Todo en local** (backend y base de datos propios):
+
 Requisitos: Python 3.12, Node 22 y PostgreSQL 16.
 
 ```bash

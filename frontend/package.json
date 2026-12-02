@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:pruebas": "ng serve --proxy-config proxy.pruebas.json",
     "build": "ng build",
     "watch": "ng build --watch --configuration development"
   },
