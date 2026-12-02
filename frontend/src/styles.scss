@@ -335,6 +335,7 @@ select.chip { padding: 6px 10px; }
 /* Logo de la empresa */
 .lat-logo { display: block; background: #fff; border-radius: 12px; padding: 10px 12px; margin: 0 2px 16px; }
 .lat-logo img { display: block; width: 100%; height: auto; max-height: 76px; object-fit: contain; }
-.acceso-logo { text-align: center; margin-bottom: 18px; }
-.acceso-logo img { width: min(260px, 70vw); height: auto; display: block; margin: 0 auto 6px; }
+.acceso-logo { text-align: center; margin: 0 auto 18px; background: #fff; border-radius: 16px; padding: 14px 22px 10px;
+  width: fit-content; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.acceso-logo img { width: min(240px, 64vw); height: auto; display: block; margin: 0 auto 4px; }
 .acceso-logo small { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--apagado); }
