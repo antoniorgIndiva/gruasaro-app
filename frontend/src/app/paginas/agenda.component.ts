@@ -19,6 +19,38 @@ interface FormPorte {
   imports: [FormsModule, ClienteSelectComponent, DecaComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">Agenda</h1><button class="btn primario" (click)="abrir()">Nuevo porte</button></div>
+  <div class="solo-escritorio">
+    <div class="fila envuelve">
+      <button class="chip" (click)="irA(sumar(dia(), -7))" aria-label="Semana anterior">‹ Semana anterior</button>
+      <input type="date" class="chip" [ngModel]="dia()" (ngModelChange)="irA($event)" aria-label="Día">
+      <button class="chip" (click)="irA(sumar(dia(), 7))" aria-label="Semana siguiente">Semana siguiente ›</button>
+      @if (!enSemana(hoy)) { <button class="chip" (click)="irA(hoy)">Esta semana</button> }
+      @if (sinDecaSemana()) { <span class="crece"></span><span class="pill malo">{{ sinDecaSemana() }} sin DeCA esta semana</span> }
+    </div>
+    <div class="semana-tab">
+      @for (d of tablero(); track d.dia) {
+        <div class="sem-col" [class.hoy-col]="d.dia === hoy" [class.sel]="d.dia === dia()">
+          <div class="sem-cab"><button class="enlace-sin" (click)="irA(d.dia)">{{ d.txt }}</button>
+            <button class="sem-mas" (click)="irA(d.dia); abrir()" title="Nuevo porte este día" [attr.aria-label]="'Nuevo porte el ' + d.txt">+</button></div>
+          @for (p of d.portes; track p.id) {
+            <button class="sem-porte" [class.hecho]="p.estado === 'hecho'" [class.curso]="p.estado === 'encurso'" (click)="abrir(p)">
+              <div class="fila entre" style="margin:0"><b>{{ p.hora || 'Sin hora' }}</b>
+                @if (!p.deca_numero && p.estado !== 'hecho') { <span class="pill malo">Sin DeCA</span> } @else { <span class="pill" [class.ok]="p.estado === 'hecho'" [class.aviso-p]="p.estado === 'encurso'">{{ estados[p.estado] }}</span> }</div>
+              <div class="sp-con">{{ m.nombreUsuario(p.conductor_id) }}</div>
+              <div class="sp-ruta">{{ ruta(p) }}</div>
+              <div class="sp-s">{{ m.nombreCliente(p.cliente_id) }}, {{ p.maquina || tipos[p.tipo] }}</div>
+            </button>
+          } @empty { <p class="sem-vacio">Sin portes</p> }
+        </div>
+      }
+    </div>
+    @if (sinDeca().length) {
+      <div class="aviso fila entre envuelve" style="margin-top:14px"><span>{{ fechaLarga(dia()) }}: {{ sinDeca().length }} porte{{ sinDeca().length === 1 ? '' : 's' }} sin DeCA.</span>
+        <button class="btn" (click)="emitirPendientes()">Emitir los DeCA de ese día</button></div>
+    }
+  </div>
+
+  <div class="solo-movil">
   <div class="fila envuelve">
     <button class="chip" (click)="mover(-1)" aria-label="Día anterior">‹</button>
     <input type="date" class="chip" [ngModel]="dia()" (ngModelChange)="irA($event)" aria-label="Día">
@@ -47,6 +79,7 @@ interface FormPorte {
       @if (proximo()) { <button class="btn primario" (click)="irA(proximo()!)">Ir al próximo día con portes</button> }</div>
   }
   @if (libres().length && grupos().length) { <p class="nota">Sin portes: {{ libres().join(', ') }}.</p> }
+  </div>
 
   @if (form(); as f) {
     <div class="hoja-fondo">
@@ -119,6 +152,12 @@ export class AgendaComponent {
         txt: `${new Date(a, b - 1, c).toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')} ${c}` };
     });
   });
+
+  tablero = computed(() => this.semana().map(d => ({ ...d,
+    portes: this.portes().filter(p => p.fecha === d.dia && p.estado !== 'anulado').sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99')) })));
+  sinDecaSemana = computed(() => this.tablero().reduce((n, d) => n + d.portes.filter(p => !p.deca_numero && p.estado !== 'hecho').length, 0));
+  sumar = sumarDias;
+  enSemana(d: string) { return this.semana().some(x => x.dia === d); }
 
   constructor() { this.m.cargar(); this.cargar(); }
 

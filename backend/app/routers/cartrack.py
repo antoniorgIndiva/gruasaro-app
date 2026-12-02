@@ -36,15 +36,49 @@ def odometro(matricula: str | None) -> float | None:
     return float(d["odometro_km"]) if isinstance(d, dict) and d.get("odometro_km") is not None else None
 
 
+def _hoy() -> str:
+    from datetime import datetime
+    return datetime.now(get_settings().zona).date().isoformat()
+
+
 @router.get("/vehiculos")
 def vehiculos(_: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_db)):
+    """Todos los camiones que ve Cartrack. Los que están en la flota llevan su vehiculo_id;
+    los que no, salen igual (para poder darlos de alta)."""
     datos = _consultar("/api/vehiculos")
     if datos is None:
         return {"configurado": bool(get_settings().cartrack_url), "vehiculos": []}
+    resumen = {norm(r.get("matricula")): r for r in (_consultar(f"/api/resumen-dia?fecha={_hoy()}") or [])}
     por_mat = {norm(v.matricula): v for v in db.scalars(select(Vehiculo)).all() if v.matricula}
     out = []
     for d in datos:
-        v = por_mat.get(norm(d.get("matricula")))
-        if v:
-            out.append({**d, "vehiculo_id": str(v.id)})
+        m = norm(d.get("matricula"))
+        v = por_mat.get(m)
+        r = resumen.get(m) or {}
+        out.append({**d, "contacto": bool(d.get("contacto")), "vehiculo_id": str(v.id) if v else None,
+                    "nombre": v.nombre if v else None, "km_hoy": r.get("km") or 0,
+                    "marcha_hoy_s": r.get("segundos_marcha") or 0, "viajes_hoy": r.get("viajes") or 0})
     return {"configurado": True, "vehiculos": out}
+
+
+@router.post("/importar")
+def importar(_: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_db)):
+    """Da de alta en la flota los camiones de Cartrack que aún no están (por matrícula)."""
+    datos = _consultar("/api/vehiculos")
+    if datos is None:
+        from fastapi import HTTPException
+        raise HTTPException(503, "No se puede leer Cartrack ahora mismo")
+    existentes = db.scalars(select(Vehiculo)).all()
+    por_mat = {norm(v.matricula) for v in existentes if v.matricula}
+    numeros = [int(x) for v in existentes for x in re.findall(r"\d+", v.nombre or "")[:1]]
+    n = max(numeros, default=0)
+    nuevos = []
+    for d in sorted(datos, key=lambda x: x.get("matricula") or ""):
+        m = norm(d.get("matricula"))
+        if not m or m in por_mat:
+            continue
+        n += 1
+        v = Vehiculo(nombre=f"Camión {n}", matricula=m, activo=True)
+        db.add(v); nuevos.append(v); por_mat.add(m)
+    db.commit()
+    return {"creados": [{"id": str(v.id), "nombre": v.nombre, "matricula": v.matricula} for v in nuevos]}

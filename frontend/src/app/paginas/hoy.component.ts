@@ -1,10 +1,12 @@
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { AlbaranDetalleComponent } from '../comun/albaran-detalle.component';
 import { AlbaranFormComponent } from '../comun/albaran-form.component';
 import { DecaComponent } from '../comun/deca.component';
 import { MapaComponent, PuntoMapa } from '../comun/mapa.component';
+import { IconoComponent } from '../comun/icono.component';
 import { AuthService } from '../core/auth.service';
 import { DatosService } from '../core/datos.service';
 import { MaestrosService } from '../core/maestros.service';
@@ -21,13 +23,90 @@ interface FichaEquipo {
 
 @Component({
   selector: 'app-hoy',
-  imports: [FormsModule, AlbaranFormComponent, AlbaranDetalleComponent, DecaComponent, MapaComponent],
+  imports: [FormsModule, RouterLink, AlbaranFormComponent, AlbaranDetalleComponent, DecaComponent, MapaComponent, IconoComponent],
   template: `
-  <p class="fecha">{{ hoy }}</p>
-  <h1 class="titulo">Hola, {{ nombre() }}</h1>
-  @if (t.copia()) { <p class="nota">Mostrando los últimos datos guardados en el móvil.</p> }
+  <div class="hoy" [class.tablero]="auth.gestion()">
+  <header class="hoy-cab">
+    <div><p class="fecha">{{ hoy }}</p><h1 class="titulo">Hola, {{ nombre() }}</h1></div>
+    @if (auth.gestion()) {
+      <div class="fila hoy-act"><span class="nota">Actualizado a las {{ actualizado() }}</span>
+        <button class="btn chico" (click)="cargar()" [disabled]="cargando()">{{ cargando() ? 'Actualizando…' : 'Actualizar' }}</button></div>
+    }
+  </header>
+  @if (t.copia()) { <p class="nota">Mostrando los últimos datos guardados en este dispositivo.</p> }
 
+  @if (auth.gestion()) {
+    <div class="kpis kpis-hoy">
+      <div class="kpi lead"><b>{{ kpiCamiones().valor }}</b><span>{{ kpiCamiones().texto }}</span></div>
+      <div class="kpi"><b>{{ hechos(portesHoy()) }} de {{ portesActivos().length }}</b><span>portes hechos hoy{{ enCurso().length ? ', ' + enCurso().length + ' en curso' : '' }}{{ sinDeca() ? ', ' + sinDeca() + ' sin DeCA' : '' }}</span></div>
+      <div class="kpi"><b>{{ eur(suma(albaranesHoy())) }}</b><span>en {{ albaranesHoy().length }} {{ albaranesHoy().length === 1 ? 'servicio' : 'servicios' }} hoy{{ sinFirma() ? ', ' + sinFirma() + ' sin firma' : '' }}</span></div>
+      <div class="kpi"><b>{{ trabajando() }} de {{ plantilla() }}</b><span>personas trabajando ahora</span></div>
+    </div>
+  }
+
+  <div class="hoy-cols">
+  <div class="hoy-principal">
+    @if (auth.gestion()) {
+      <section class="panel o-mapa">
+        <div class="panel-cab"><h2>Camiones ahora</h2>
+          @if (puntos().length) {
+            <div class="leyenda"><span><i style="background:#2A7548"></i>En marcha</span><span><i style="background:#9A5B00"></i>Motor encendido</span><span><i style="background:#566570"></i>Apagado</span></div>
+            <button class="btn chico" (click)="mapa()?.encuadrar()" title="Ver todos los camiones"><app-icono nombre="enfocar" [tam]="16" /></button>
+          }
+        </div>
+        @if (puntos().length) {
+          <app-mapa [puntos]="puntos()" [seleccionado]="camionSel()" (elegir)="elegirCamion($event)" />
+        } @else {
+          <div class="mapa-vacio">
+            @if (cartrackConfigurado() === false) { <p><b>Cartrack no está conectado.</b> Cuando lo esté, aquí verás los camiones en tiempo real.</p> }
+            @else if (cartrackConfigurado() === null) { <p>Cargando la posición de los camiones…</p> }
+            @else { <p>Cartrack no ha enviado posiciones todavía.</p> }
+          </div>
+        }
+      </section>
+
+      <section class="panel o-portes">
+        <div class="panel-cab"><h2>Portes de hoy</h2><a class="btn chico" routerLink="/agenda">Agenda</a></div>
+        @if (portesOrden().length) {
+          <table class="tabla">
+            <thead><tr><th>Hora</th><th>Conductor</th><th>Servicio</th><th>Cliente</th><th>DeCA</th><th>Estado</th></tr></thead>
+            <tbody>@for (p of portesOrden(); track p.id) {
+              <tr [class.apagado]="p.estado === 'anulado'">
+                <td class="num">{{ p.hora || '—' }}</td>
+                <td class="nw">{{ m.nombreUsuario(p.conductor_id) }}</td>
+                <td class="ancha"><div class="t">{{ ruta(p) }}</div><div class="s">{{ tipos[p.tipo] }} de {{ p.maquina || 'maquinaria' }}</div></td>
+                <td>{{ m.nombreCliente(p.cliente_id) }}</td>
+                <td>@if (p.deca_numero) { <button class="enlace" (click)="decaVer.set(p)">Ver QR</button> } @else { <span class="pill malo">Falta</span> }</td>
+                <td><span class="pill" [class.ok]="p.estado === 'hecho'" [class.aviso-p]="p.estado === 'encurso'">{{ estadoPorte(p) }}</span></td>
+              </tr> }</tbody>
+          </table>
+        } @else { <p class="nota">No hay portes para hoy. <a routerLink="/agenda">Planificar en la agenda</a></p> }
+      </section>
+
+      <section class="panel o-servicios">
+        <div class="panel-cab"><h2>Servicios de hoy</h2><a class="btn chico" routerLink="/servicios">Todos</a></div>
+        @if (albaranesHoy().length) {
+          <table class="tabla">
+            <thead><tr><th>Nº</th><th>Hora</th><th>Conductor</th><th>Servicio</th><th>Cliente</th><th class="der">Importe</th><th>Firma</th></tr></thead>
+            <tbody>@for (a of albaranesHoy(); track a.id) {
+              <tr class="pulsable" (click)="detalle.set(a)">
+                <td class="num">{{ a.numero ?? '—' }}</td><td class="num">{{ a.hora || '—' }}</td>
+                <td class="nw">{{ m.nombreUsuario(a.conductor_id) }}</td>
+                <td class="ancha"><div class="t">{{ ruta(a) }}</div><div class="s">{{ tipos[a.tipo] }} de {{ a.maquina || 'maquinaria' }}</div></td>
+                <td>{{ m.nombreCliente(a.cliente_id) }}</td>
+                <td class="der importe">{{ eur(a.importe) }}</td>
+                <td><span class="pill" [class.ok]="a.con_firma" [class.aviso-p]="!a.con_firma">{{ a.pendiente ? 'Sin enviar' : a.con_firma ? 'Firmado' : 'Sin firma' }}</span></td>
+              </tr> }</tbody>
+          </table>
+        } @else { <p class="nota">Todavía no se ha registrado ningún servicio hoy.</p> }
+      </section>
+    }
+  </div>
+
+  <aside class="hoy-lateral">
   @if (auth.conductor()) {
+    <div class="o-yo">
+    @if (auth.gestion()) { <h3 class="lat-tit">Mi jornada</h3> }
     @if (misAvisos().length) { <div class="aviso">{{ misAvisos() }}</div> }
 
     <section class="tarjeta">
@@ -68,7 +147,7 @@ interface FichaEquipo {
     }
 
     @if (misPortes().length) {
-      <h3>Portes asignados hoy ({{ pendientesHoy() }} por hacer)</h3>
+      <h3>Mis portes de hoy ({{ pendientesHoy() }} por hacer)</h3>
       <div class="lista">
         @for (p of misPortes(); track p.id) {
           <div class="item">
@@ -92,56 +171,78 @@ interface FichaEquipo {
       </div>
     }
 
-    <h3>Mis servicios de hoy</h3>
-    @if (misAlbaranes().length) {
-      <div class="lista">@for (a of misAlbaranes(); track a.id) {
-        <button class="item" (click)="detalle.set(a)">
-          <div class="crece"><div class="t">{{ ruta(a) }}</div><div class="s">{{ tipos[a.tipo] }} de {{ a.maquina || 'maquinaria' }}, {{ m.nombreCliente(a.cliente_id) }}</div></div>
-          <span class="pill" [class.aviso-p]="a.pendiente || !a.con_firma">{{ a.pendiente ? 'Sin enviar' : a.con_firma ? 'Firmado' : 'Sin firma' }}</span>
-        </button> }</div>
-    } @else { <p class="nota">{{ t.jornada() ? 'Cuando termines una carga o descarga, regístrala con fotos y la firma del receptor.' : 'Empieza la jornada para registrar servicios.' }}</p> }
+    @if (!auth.gestion()) {
+      <h3>Mis servicios de hoy</h3>
+      @if (misAlbaranes().length) {
+        <div class="lista">@for (a of misAlbaranes(); track a.id) {
+          <button class="item" (click)="detalle.set(a)">
+            <div class="crece"><div class="t">{{ ruta(a) }}</div><div class="s">{{ tipos[a.tipo] }} de {{ a.maquina || 'maquinaria' }}, {{ m.nombreCliente(a.cliente_id) }}</div></div>
+            <span class="pill" [class.aviso-p]="a.pendiente || !a.con_firma">{{ a.pendiente ? 'Sin enviar' : a.con_firma ? 'Firmado' : 'Sin firma' }}</span>
+          </button> }</div>
+      } @else { <p class="nota">{{ t.jornada() ? 'Cuando termines una carga o descarga, regístrala con fotos y la firma del receptor.' : 'Empieza la jornada para registrar servicios.' }}</p> }
+    }
+    </div>
   }
 
   @if (auth.gestion()) {
-    @if (camiones().length) {
-      <div class="fila entre" style="margin-top:24px"><h3 style="margin:0">Camiones ahora</h3><span class="pill ok">Cartrack</span></div>
-      <app-mapa [puntos]="puntos()" [seleccionado]="camionSel()" (elegir)="elegirCamion($event)" />
-      @if (fichaCamion(); as fc) {
-        <section class="tarjeta jornada" style="margin-top:10px">
-          <div class="fila entre"><div><div class="ruta">{{ m.nombreVehiculo(fc.c.vehiculo_id) }}</div>
-            <div class="nota">{{ fc.j ? m.nombreUsuario(fc.j.usuario_id) + ', salió a las ' + hhmm(fc.j.inicio) : 'Sin jornada abierta hoy' }}</div></div>
-            <button class="x" (click)="camionSel.set(null)" aria-label="Cerrar ficha">✕</button></div>
-          <dl class="kv">
-            <dt>Estado</dt><dd>{{ estadoCamion(fc.c) }}</dd>
-            <dt>Cuentakilómetros</dt><dd>{{ (fc.c.odometro_km ?? 0).toLocaleString('es-ES', { maximumFractionDigits: 0 }) }} km{{ fc.j ? ', ' + kmHoy(fc) + ' km hoy' : '' }}</dd>
-            <dt>Depósito</dt><dd>{{ fc.c.combustible != null ? fc.c.combustible + ' %' : '—' }}</dd>
-            <dt>Dato de</dt><dd>{{ fc.c.evento_ts ? hhmm(fecha(fc.c.evento_ts)) : '—' }}</dd>
-            @if (fc.curso) { <dt>En curso</dt><dd>{{ tipos[fc.curso.tipo] }} de {{ fc.curso.maquina || 'maquinaria' }}, {{ ruta(fc.curso) }}</dd> }
-          </dl>
-        </section>
-      }
-    } @else if (cartrackConfigurado() === false) {
-      <p class="nota" style="margin-top:20px">Cartrack aún no está conectado: cuando lo esté, aquí saldrá el mapa con los camiones.</p>
-    }
-
-    <h3>El equipo hoy</h3>
-    @for (e of equipo(); track e.u.id) {
-      <section class="tarjeta" [class.jornada]="e.curso.length">
-        <div class="fila entre"><div class="ruta">{{ e.u.nombre }}</div>
-          <span class="pill" [class.ok]="e.estado === 'trabajando'" [class.aviso-p]="e.estado === 'pausa'">{{ e.etiqueta }}</span></div>
-        <div class="nota">{{ e.texto }}</div>
-        @if (e.jornada) { <div class="nota">{{ m.nombreVehiculo(e.jornada.vehiculo_id) }}: {{ e.jornada.fin ? 'jornada cerrada, ' + ((e.jornada.km_fin ?? 0) - e.jornada.km_inicio) + ' km' : 'salió a las ' + hhmm(e.jornada.inicio) + ' con ' + e.jornada.km_inicio.toLocaleString('es-ES') + ' km' }}</div> }
-        @for (p of e.curso; track p.id) { <div class="aviso" style="margin-top:8px"><b>Porte en curso desde las {{ hhmm(p.inicio) }}:</b> {{ tipos[p.tipo] }} de {{ p.maquina || 'maquinaria' }}, {{ ruta(p) }} ({{ m.nombreCliente(p.cliente_id) }})</div> }
-        @if (e.portes.length) { <div class="nota" style="margin-top:6px">Portes de hoy: {{ hechos(e.portes) }} de {{ e.portes.length }} hechos</div> }
-        @if (e.albaranes.length) {
-          <div class="nota" style="margin-top:6px"><b>{{ e.albaranes.length }} {{ e.albaranes.length === 1 ? 'albarán' : 'albaranes' }} hoy, {{ eur(suma(e.albaranes)) }}</b></div>
-          <div class="lista" style="margin-top:6px">@for (a of e.albaranes; track a.id) {
-            <button class="item" (click)="detalle.set(a)"><div class="crece"><div class="t">{{ a.hora ? a.hora + ', ' : '' }}{{ ruta(a) }}</div>
-              <div class="s">{{ m.nombreCliente(a.cliente_id) }}</div></div><span class="pill" [class.aviso-p]="!a.con_firma">{{ a.con_firma ? 'Firmado' : 'Sin firma' }}</span></button> }</div>
+    <section class="panel o-flota">
+      <div class="panel-cab"><h2>Flota</h2>@if (camiones().length) { <span class="pill ok">Cartrack</span> }</div>
+      @for (c of camionesOrden(); track c.matricula) {
+        <button class="camion" [class.sel]="camionSel() === c.matricula" (click)="elegirCamion(c.matricula)">
+          <span class="marca-camion mini" [style.background]="color(c)">{{ etiqueta(c) }}</span>
+          <div class="crece"><div class="t">{{ c.nombre || c.matricula }}</div>
+            <div class="s">{{ estadoCamion(c) }}{{ conductorDe(c) ? ', ' + conductorDe(c) : '' }}</div></div>
+          <div class="derecha"><div class="t num">{{ (c.km_hoy || 0).toLocaleString('es-ES', { maximumFractionDigits: 0 }) }} km</div><div class="s">hoy</div></div>
+        </button>
+        @if (camionSel() === c.matricula) {
+          <div class="camion-ficha">
+            <dl class="kv">
+              <dt>Matrícula</dt><dd>{{ c.matricula }}</dd>
+              <dt>Cuentakilómetros</dt><dd>{{ (c.odometro_km ?? 0).toLocaleString('es-ES', { maximumFractionDigits: 0 }) }} km</dd>
+              <dt>Hoy</dt><dd>{{ c.viajes_hoy }} {{ c.viajes_hoy === 1 ? 'viaje' : 'viajes' }}, {{ minutos(c.marcha_hoy_s / 60) }} en marcha</dd>
+              @if (c.combustible != null) { <dt>Depósito</dt><dd>{{ c.combustible }} %</dd> }
+              <dt>Último dato</dt><dd>{{ c.evento_ts ? hhmm(fecha(c.evento_ts)) : '—' }}</dd>
+              @if (cursoDe(c); as p) { <dt>En curso</dt><dd>{{ tipos[p.tipo] }} de {{ p.maquina || 'maquinaria' }}, {{ ruta(p) }}</dd> }
+            </dl>
+            @if (!c.vehiculo_id) { <p class="nota">Este camión está en Cartrack pero no en la flota de la app.</p> }
+          </div>
         }
-      </section>
-    } @empty { <p class="nota">Sin datos del equipo (hace falta conexión).</p> }
+      } @empty {
+        @if (cartrackConfigurado() === false) { <p class="nota">Conecta Cartrack para ver aquí la posición y los km de cada camión.</p> }
+        @else { <p class="nota">Sin datos de los camiones.</p> }
+      }
+      @if (sinFlota().length) {
+        <div class="aviso info" style="margin-top:12px">
+          {{ sinFlota().length === 1 ? 'Hay 1 camión de Cartrack que no está' : 'Hay ' + sinFlota().length + ' camiones de Cartrack que no están' }} en la flota de la app
+          ({{ sinFlotaTxt() }}).
+          <button class="btn primario bloque" style="margin-top:10px" (click)="importar()" [disabled]="ocupado()">Añadir a la flota</button>
+        </div>
+      }
+    </section>
+
+    <section class="panel o-equipo">
+      <div class="panel-cab"><h2>El equipo hoy</h2><a class="btn chico" routerLink="/fichajes">Fichajes</a></div>
+      @for (e of equipo(); track e.u.id) {
+        <div class="persona">
+          <span class="avatar" [class.on]="e.estado === 'trabajando'" [class.pausa]="e.estado === 'pausa'">{{ iniciales(e.u.nombre) }}</span>
+          <div class="crece">
+            <div class="fila entre" style="margin:0"><b>{{ e.u.nombre }}</b>
+              <span class="pill" [class.ok]="e.estado === 'trabajando'" [class.aviso-p]="e.estado === 'pausa'">{{ e.etiqueta }}</span></div>
+            <div class="s">{{ e.texto }}</div>
+            @if (e.jornada) { <div class="s">{{ m.nombreVehiculo(e.jornada.vehiculo_id) }}: {{ e.jornada.fin ? 'jornada cerrada, ' + ((e.jornada.km_fin ?? 0) - e.jornada.km_inicio) + ' km' : 'salió a las ' + hhmm(e.jornada.inicio) }}</div> }
+            @for (p of e.curso; track p.id) { <div class="s curso">En curso: {{ ruta(p) }} ({{ m.nombreCliente(p.cliente_id) }})</div> }
+            @if (e.portes.length || e.albaranes.length) { <div class="s">{{ e.portes.length ? hechos(e.portes) + ' de ' + e.portes.length + ' portes' : '' }}{{ e.portes.length && e.albaranes.length ? ', ' : '' }}{{ e.albaranes.length ? e.albaranes.length + (e.albaranes.length === 1 ? ' servicio, ' : ' servicios, ') + eur(suma(e.albaranes)) : '' }}</div> }
+          </div>
+        </div>
+      } @empty {
+        @if (equipoCargado()) { <p class="nota">Solo estás tú. Da de alta a los conductores en <a routerLink="/equipo">Equipo</a>.</p> }
+        @else { <p class="nota">Sin datos del equipo (hace falta conexión).</p> }
+      }
+    </section>
   }
+  </aside>
+  </div>
+  </div>
 
   @if (hoja() === 'inicio') {
     <div class="hoja-fondo" (click)="cerrarHoja($event)">
@@ -201,6 +302,7 @@ export class HoyComponent implements OnDestroy {
   private sub: Subscription;
 
   hoy = fechaLarga(diaLocal());
+  minutos = minutos;
   hhmm = hhmm; fechaCorta = fechaCorta; eur = eur; ruta = rutaTxt; tipos = TIPOS_SERVICIO;
   etiquetas: Record<TipoFichaje, string> = { entrada: 'Fichar entrada', pausa: 'Pausa', reanudar: 'Volver de la pausa', salida: 'Fichar salida' };
   cortas: Record<string, string> = { entrada: 'Entrada', pausa: 'Pausa', reanudar: 'Vuelta', salida: 'Salida' };
@@ -245,31 +347,65 @@ export class HoyComponent implements OnDestroy {
   detalle = signal<Albaran | null>(null); decaVer = signal<Porte | null>(null);
 
   equipo = signal<FichaEquipo[]>([]);
+  equipoCargado = signal(false);
+  estados = signal<Record<string, EstadoServidor>>({});
   camiones = signal<CamionCartrack[]>([]);
   cartrackConfigurado = signal<boolean | null>(null);
   jornadasHoy = signal<Jornada[]>([]);
   camionSel = signal<string | null>(null);
-  puntos = computed<PuntoMapa[]>(() => this.camiones().filter(c => c.lat != null && c.lon != null).map(c => {
-    const mov = c.contacto && (c.velocidad ?? 0) > 3, v = this.m.vehiculo(c.vehiculo_id);
-    const j = this.jornadasHoy().find(x => x.vehiculo_id === c.vehiculo_id && !x.fin);
-    return { id: c.vehiculo_id, lat: c.lat!, lon: c.lon!, etiqueta: (v?.nombre.match(/\d+/)?.[0] ?? v?.nombre?.[0] ?? '?'),
-      color: mov ? '#2A7548' : c.contacto ? '#9A5B00' : '#566570',
-      titulo: `${v?.nombre ?? c.matricula}${j ? ', ' + this.m.nombreUsuario(j.usuario_id) : ''}` };
-  }));
-  fichaCamion = computed(() => {
-    const c = this.camiones().find(x => x.vehiculo_id === this.camionSel()); if (!c) return null;
-    const j = this.jornadasHoy().find(x => x.vehiculo_id === c.vehiculo_id && !x.fin) ?? null;
-    const curso = j ? this.portesHoy().find(p => p.conductor_id === j.usuario_id && p.estado === 'encurso') ?? null : null;
-    return { c, j, curso };
+  actualizado = signal('');
+  cargando = signal(false);
+  mapa = viewChild(MapaComponent);
+  private reloj?: ReturnType<typeof setInterval>;
+
+  portesActivos = computed(() => this.portesHoy().filter(p => p.estado !== 'anulado'));
+  portesOrden = computed(() => [...this.portesHoy()].sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99')));
+  enCurso = computed(() => this.portesHoy().filter(p => p.estado === 'encurso'));
+  sinDeca = computed(() => this.portesActivos().filter(p => p.estado !== 'hecho' && !p.deca_numero).length);
+  sinFirma = computed(() => this.albaranesHoy().filter(a => !a.con_firma).length);
+  plantilla = computed(() => this.m.usuarios().filter(u => u.activo && u.roles.includes('conductor')).length);
+  trabajando = computed(() => Object.values(this.estados()).filter(e => e.estado === 'trabajando').length);
+  kpiCamiones = computed(() => {
+    const c = this.camiones();
+    if (c.length) {
+      const n = c.filter(x => x.contacto && (x.velocidad ?? 0) > 3).length;
+      return { valor: `${n} de ${c.length}`, texto: n === 1 ? 'camión en marcha ahora' : 'camiones en marcha ahora' };
+    }
+    const n = this.jornadasHoy().filter(j => !j.fin).length;
+    return { valor: `${n}`, texto: n === 1 ? 'camión con jornada abierta' : 'camiones con jornada abierta' };
   });
+  camionesOrden = computed(() => [...this.camiones()].sort((a, b) =>
+    this.rango(b) - this.rango(a) || (a.nombre ?? a.matricula).localeCompare(b.nombre ?? b.matricula, 'es', { numeric: true })));
+  sinFlota = computed(() => this.camiones().filter(c => !c.vehiculo_id));
+  sinFlotaTxt = computed(() => this.sinFlota().map(c => c.matricula).join(', '));
+  puntos = computed<PuntoMapa[]>(() => this.camiones().filter(c => c.lat != null && c.lon != null).map(c => ({
+    id: c.matricula, lat: c.lat!, lon: c.lon!, etiqueta: this.etiqueta(c), color: this.color(c),
+    titulo: `${c.nombre ?? c.matricula}${this.conductorDe(c) ? ', ' + this.conductorDe(c) : ''}`,
+  })));
+
+  private rango(c: CamionCartrack) { return c.contacto && (c.velocidad ?? 0) > 3 ? 2 : c.contacto ? 1 : 0; }
+  color(c: CamionCartrack) { return ['#566570', '#9A5B00', '#2A7548'][this.rango(c)]; }
+  etiqueta(c: CamionCartrack) { return c.nombre?.match(/\d+/)?.[0] ?? '?'; }
+  private jornadaDe(c: CamionCartrack) { return c.vehiculo_id ? this.jornadasHoy().find(j => j.vehiculo_id === c.vehiculo_id && !j.fin) ?? null : null; }
+  conductorDe(c: CamionCartrack) { const j = this.jornadaDe(c); return j ? this.m.nombreUsuario(j.usuario_id) : ''; }
+  cursoDe(c: CamionCartrack) { const j = this.jornadaDe(c); return j ? this.portesHoy().find(p => p.conductor_id === j.usuario_id && p.estado === 'encurso') ?? null : null; }
+  iniciales(n: string) { return n.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase(); }
+  estadoPorte(p: Porte) { return { pendiente: 'Pendiente', encurso: `En curso desde ${hhmm(p.inicio)}`, hecho: 'Hecho', anulado: 'Anulado' }[p.estado]; }
 
   constructor() {
     this.cargar();
     this.sub = this.sincro.enviado.subscribe(() => this.cargar());
+    // En la oficina, la posición de los camiones y el estado del equipo se refrescan solos cada minuto
+    this.reloj = setInterval(() => { if (this.auth.gestion() && navigator.onLine && document.visibilityState === 'visible') this.cargarEquipo(); }, 60_000);
   }
-  ngOnDestroy() { this.sub.unsubscribe(); }
+  ngOnDestroy() { this.sub.unsubscribe(); clearInterval(this.reloj); }
 
   async cargar() {
+    this.cargando.set(true);
+    try { await this.cargarTodo(); } finally { this.cargando.set(false); }
+  }
+
+  private async cargarTodo() {
     await Promise.all([this.m.cargar(), this.t.cargar()]);
     const hoy = diaLocal();
     const q = this.auth.gestion() ? `desde=${hoy}&hasta=${hoy}` : `desde=${hoy}&hasta=${hoy}`;
@@ -287,7 +423,8 @@ export class HoyComponent implements OnDestroy {
         this.datos.obtener<Jornada[]>(`/api/jornadas?desde=${hoy}&hasta=${hoy}`, `jornadas:${hoy}`),
         this.datos.obtener<{ configurado: boolean; vehiculos: CamionCartrack[] }>('/api/cartrack/vehiculos', 'cartrack').catch(() => null),
       ]);
-      this.jornadasHoy.set(jor.datos);
+      this.jornadasHoy.set(jor.datos); this.estados.set(est.datos); this.equipoCargado.set(!est.copia);
+      this.actualizado.set(hhmm(new Date().toISOString()));
       this.camiones.set(ct?.datos.vehiculos ?? []); this.cartrackConfigurado.set(ct?.datos.configurado ?? null);
       const yo = this.auth.usuario()?.id;
       this.equipo.set(this.m.usuarios().filter(u => u.activo && u.id !== yo).map(u => {
@@ -308,8 +445,17 @@ export class HoyComponent implements OnDestroy {
     const v = Math.round(c.velocidad ?? 0);
     return c.contacto && v > 3 ? `En marcha a ${v} km/h` : c.contacto ? 'Parado con el motor en marcha' : 'Apagado';
   }
-  kmHoy(fc: { c: CamionCartrack; j: Jornada | null }) { return fc.j ? Math.max(0, Math.round((fc.c.odometro_km ?? 0) - fc.j.km_inicio)) : 0; }
   elegirCamion(id: string) { this.camionSel.set(this.camionSel() === id ? null : id); }
+
+  async importar() {
+    this.ocupado.set(true);
+    try {
+      const r = await this.srv.importarCartrack();
+      await this.m.cargar();
+      await this.cargarEquipo();
+      alert(r.creados.length ? `Añadidos a la flota: ${r.creados.map(c => `${c.nombre} (${c.matricula})`).join(', ')}. Puedes cambiarles el nombre en Flota.` : 'No había camiones nuevos');
+    } catch (e) { alert(textoError(e)); } finally { this.ocupado.set(false); }
+  }
 
   async fichar(tipo: TipoFichaje) {
     this.ocupado.set(true);

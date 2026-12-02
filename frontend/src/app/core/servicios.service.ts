@@ -53,4 +53,9 @@ export class ServiciosService {
   guardarPorte(p: Partial<Porte> & { emitir_deca?: boolean }, id?: string) {
     return firstValueFrom(id ? this.http.put<Porte>(`/api/portes/${id}`, p) : this.http.post<Porte>('/api/portes', p));
   }
+
+  /** Da de alta en la flota los camiones de Cartrack que aún no están. */
+  importarCartrack() {
+    return firstValueFrom(this.http.post<{ creados: { id: string; nombre: string; matricula: string }[] }>('/api/cartrack/importar', {}));
+  }
 }

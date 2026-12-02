@@ -161,6 +161,6 @@ export interface Resumen {
 }
 
 export interface CamionCartrack {
-  vehiculo_id: string; matricula: string; lat: number | null; lon: number | null; velocidad: number | null; contacto: boolean | null;
+  vehiculo_id: string | null; nombre: string | null; km_hoy: number; marcha_hoy_s: number; viajes_hoy: number; matricula: string; lat: number | null; lon: number | null; velocidad: number | null; contacto: boolean | null;
   odometro_km: number | null; combustible: number | null; evento_ts: number | null;
 }

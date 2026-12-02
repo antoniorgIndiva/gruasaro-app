@@ -146,3 +146,26 @@ def test_empresa_y_logo(client, escena):
     assert client.put("/api/empresa/logo", headers=he, json={"imagen": _png()}).json()["tiene_logo"]
     assert client.get("/api/empresa/logo").headers["content-type"].startswith("image/png")
     assert client.get("/api/cartrack/vehiculos", headers=he).json() == {"configurado": False, "vehiculos": []}
+
+
+def test_cartrack_todos_e_importar(client, escena, monkeypatch):
+    from app.routers import cartrack as ct
+    he, v = escena["he"], escena["v"]
+    s = uuid.uuid4().hex[:4].upper()
+    nueva = f"9{s[:3]}XYZ"
+    def falso(ruta):
+        if ruta.startswith("/api/resumen-dia"):
+            return [{"matricula": v["matricula"], "km": 42.5, "segundos_marcha": 3600, "viajes": 2}]
+        if ruta == "/api/vehiculos":
+            return [{"matricula": v["matricula"], "lat": 39.0, "lon": -1.8, "velocidad": 70, "contacto": 1, "odometro_km": 1000},
+                    {"matricula": nueva, "lat": 38.9, "lon": -1.9, "velocidad": 0, "contacto": 0, "odometro_km": 5}]
+        return None
+    monkeypatch.setattr(ct, "_consultar", falso)
+    r = client.get("/api/cartrack/vehiculos", headers=he).json()
+    por = {x["matricula"]: x for x in r["vehiculos"]}
+    assert por[v["matricula"]]["vehiculo_id"] == v["id"] and por[v["matricula"]]["km_hoy"] == 42.5
+    assert por[nueva]["vehiculo_id"] is None and por[nueva]["contacto"] is False
+    creados = client.post("/api/cartrack/importar", headers=he).json()["creados"]
+    assert [c["matricula"] for c in creados] == [nueva] and creados[0]["nombre"].startswith("Camión ")
+    assert client.post("/api/cartrack/importar", headers=he).json()["creados"] == []
+    assert client.post("/api/cartrack/importar", headers=escena["hc"]).status_code == 403

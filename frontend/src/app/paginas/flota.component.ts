@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { ServiciosService } from '../core/servicios.service';
 import { AuthService } from '../core/auth.service';
 import { DatosService } from '../core/datos.service';
 import { Vehiculo } from '../core/modelos';
@@ -14,11 +15,13 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
   imports: [FormsModule],
   template: `
   <div class="fila entre"><h1 class="titulo">Flota</h1>
-    @if (auth.gestion()) { <button class="btn primario" (click)="abrir()">Añadir</button> }</div>
+    @if (auth.gestion()) { <div class="fila"><button class="btn" (click)="importar()" [disabled]="importando()">{{ importando() ? 'Leyendo Cartrack…' : 'Traer de Cartrack' }}</button>
+      <button class="btn primario" (click)="abrir()">Añadir</button></div> }</div>
+  <div class="rejilla">
   @for (v of vehiculos(); track v.id) {
     <section class="tarjeta" [class.apagado]="!v.activo">
       <div class="fila entre">
-        <div><div class="ruta">{{ v.nombre }}</div><div class="nota">{{ v.tipo }}{{ v.matricula ? ', ' + v.matricula : '' }}{{ v.activo ? '' : ', de baja' }}</div></div>
+        <div><div class="ruta">{{ v.nombre }}</div><div class="nota">{{ detalle(v) }}</div></div>
         @if (auth.gestion()) { <button class="enlace" (click)="abrir(v)">Editar</button> }
       </div>
       <dl class="kv">
@@ -27,7 +30,8 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
         }
       </dl>
     </section>
-  } @empty { <p class="nota">Sin vehículos dados de alta.</p> }
+  } @empty { <p class="nota">Sin vehículos dados de alta. Si los camiones llevan Cartrack, pulsa «Traer de Cartrack» para darlos de alta de una vez.</p> }
+  </div>
 
   @if (form(); as f) {
     <div class="hoja-fondo">
@@ -52,6 +56,18 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
   }`,
 })
 export class FlotaComponent {
+  private srv = inject(ServiciosService);
+  detalle(v: Vehiculo) { return [v.matricula, v.tipo, v.activo ? '' : 'de baja'].filter(Boolean).join(', '); }
+  importando = signal(false);
+  async importar() {
+    this.importando.set(true);
+    try {
+      const r = await this.srv.importarCartrack();
+      alert(r.creados.length ? `Añadidos: ${r.creados.map(c => `${c.nombre} (${c.matricula})`).join(', ')}. Pulsa «Editar» para cambiarles el nombre o el tipo.` : 'Todos los camiones de Cartrack ya están en la flota.');
+      this.cargar();
+    } catch (e) { alert(textoError(e)); } finally { this.importando.set(false); }
+  }
+
   auth = inject(AuthService);
   private http = inject(HttpClient);
   private datos = inject(DatosService);
