@@ -5,8 +5,10 @@ import { IconoComponent } from '../comun/icono.component';
 import { AuthService } from '../core/auth.service';
 import { textoError } from '../core/util';
 
-const CLAVE_USUARIO = 'gruasaro.usuario';
-const leer = () => { try { return localStorage.getItem(CLAVE_USUARIO) ?? ''; } catch { return ''; } };
+const CLAVE_USUARIO = 'gruasaro.recordar-usuario';   // distinta de la sesión ('gruasaro.usuario')
+const leer = () => {
+  try { const v = localStorage.getItem(CLAVE_USUARIO) ?? ''; return /^[\w.@-]{1,60}$/.test(v) ? v : ''; } catch { return ''; }
+};
 const escribir = (v: string | null) => { try { v ? localStorage.setItem(CLAVE_USUARIO, v) : localStorage.removeItem(CLAVE_USUARIO); } catch { /* sin almacenamiento */ } };
 
 @Component({
