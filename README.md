@@ -79,6 +79,9 @@ TEST_DATABASE_ADMIN_URL="postgresql+psycopg://postgres@localhost:5432/postgres" 
 
 ## Puesta en producción (VPS de OVH)
 
+> ¿Servidor compartido con otras webs, sin Docker? Ver [`deploy/sin-docker`](deploy/sin-docker/README.md)
+> (es como está montado el servidor de pruebas; se actualiza con `desplegar.sh`).
+
 1. **DNS**: registro `A` con nombre `app` apuntando a la IP del VPS (sin tocar los registros de la web ni del correo).
 2. **Servidor** (Ubuntu 24.04):
    ```bash
