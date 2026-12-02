@@ -380,7 +380,7 @@ export class HoyComponent implements OnDestroy {
   sinFlotaTxt = computed(() => this.sinFlota().map(c => c.matricula).join(', '));
   puntos = computed<PuntoMapa[]>(() => this.camiones().filter(c => c.lat != null && c.lon != null).map(c => {
     const v = Math.round(c.velocidad ?? 0), con = this.conductorDe(c);
-    return { id: c.matricula, lat: c.lat!, lon: c.lon!, color: this.color(c), nombre: c.nombre ?? c.matricula,
+    return { id: c.matricula, lat: c.lat!, lon: c.lon!, color: this.color(c), nombre: c.matricula,
       detalle: c.contacto && v > 3 ? `${v} km/h${con ? ', ' + con : ''}` : con || undefined,
       titulo: `${c.nombre ?? c.matricula}: ${this.estadoCamion(c)}` };
   }));

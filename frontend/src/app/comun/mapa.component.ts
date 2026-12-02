@@ -5,24 +5,41 @@ import { firstValueFrom } from 'rxjs';
 
 export interface PuntoMapa {
   id: string; lat: number; lon: number; color: string; titulo: string;
-  nombre: string;            // texto de la etiqueta (p. ej. «Camión 1»)
-  detalle?: string;          // segunda línea opcional (p. ej. «68 km/h»)
-  etiqueta?: string;         // compatibilidad: número corto
+  nombre: string;            // texto de la etiqueta (la matrícula)
+  detalle?: string;          // segunda línea opcional (p. ej. «68 km/h, Daniel»)
 }
 
-type ConfigMapa = { proveedor: 'google'; clave: string; sesion: string } | { proveedor: 'pnoa' };
+type ConfigMapa = { proveedor: 'google'; clave: string } | { proveedor: 'pnoa' };
 
 const CAMION = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 16.5V7h11v9.5"/><path d="M13.5 10h4l3 3.5v3h-1.5"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M8.8 17.5h6.4M2.5 16.5h2.7"/></svg>';
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+const htmlMarca = (p: PuntoMapa, sel: boolean) =>
+  `<div class="mc${sel ? ' sel' : ''}" title="${esc(p.titulo)}"><span class="mc-ico" style="background:${p.color}">${CAMION}</span>` +
+  `<span class="mc-txt"><b>${esc(p.nombre)}</b>${p.detalle ? `<small>${esc(p.detalle)}</small>` : ''}</span></div>`;
+
+declare const google: any;
+let cargaGoogle: Promise<void> | null = null;
+function cargarGoogle(clave: string): Promise<void> {
+  if (cargaGoogle) return cargaGoogle;
+  cargaGoogle = new Promise((ok, mal) => {
+    (window as any).__gruasMapa = () => ok();
+    (window as any).gm_authFailure = () => window.dispatchEvent(new Event('gm-fallo'));
+    const s = document.createElement('script');
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(clave)}&language=es&region=ES&loading=async&callback=__gruasMapa`;
+    s.async = true; s.onerror = () => { cargaGoogle = null; mal(new Error('Google Maps no carga')); };
+    document.head.appendChild(s);
+  });
+  return cargaGoogle;
+}
 
 /**
- * Mapa de los camiones. Fondo: satélite de Google (si el servidor tiene clave de la Map Tiles API)
- * o, si no, la ortofoto del PNOA del IGN. Sin controles de Leaflet: se mueve y amplía con el dedo o la rueda.
+ * Mapa de los camiones. Con clave de Google en el servidor: satélite con nombres de Google (Maps JavaScript API).
+ * Sin clave, sin conexión o si Google la rechaza: ortofoto del PNOA (IGN) con Leaflet. Sin botones: rueda o dedos.
  */
 @Component({
   selector: 'app-mapa',
   template: `<div class="mapa-caja"><div #m class="mapa" role="application" aria-label="Mapa de los camiones"></div>
-    <div class="mapa-fuente">{{ fuente() }}</div></div>`,
+    @if (fuente()) { <div class="mapa-fuente">{{ fuente() }}</div> }</div>`,
 })
 export class MapaComponent implements OnDestroy {
   private http = inject(HttpClient);
@@ -31,75 +48,100 @@ export class MapaComponent implements OnDestroy {
   elegir = output<string>();
   fuente = signal('');
   private el = viewChild.required<ElementRef<HTMLDivElement>>('m');
-  private mapa?: L.Map;
-  private capa = L.layerGroup();
+  private motor: 'google' | 'leaflet' | null = null;
+  private iniciando = false;
   private encuadrado = false;
-  private google?: { clave: string; sesion: string };
-  private tCopy?: ReturnType<typeof setTimeout>;
+  // Leaflet
+  private lmapa?: L.Map; private capa = L.layerGroup();
+  // Google
+  private gmapa: any; private gmarcas: any[] = [];
+  private alFallar = () => this.aLeaflet();
 
   constructor() {
-    effect(() => {
-      const pts = this.puntos(), sel = this.seleccionado();
-      if (!this.mapa) this.crear();
-      this.capa.clearLayers();
-      // El seleccionado se pinta el último para que quede encima
-      for (const p of [...pts].sort((a, b) => +(a.id === sel) - +(b.id === sel))) {
-        const icono = L.divIcon({
-          className: 'mc-icono', iconSize: [0, 0], iconAnchor: [0, 0],
-          html: `<div class="mc${p.id === sel ? ' sel' : ''}"><span class="mc-ico" style="background:${p.color}">${CAMION}</span>` +
-                `<span class="mc-txt"><b>${esc(p.nombre)}</b>${p.detalle ? `<small>${esc(p.detalle)}</small>` : ''}</span></div>`,
-        });
-        L.marker([p.lat, p.lon], { icon: icono, title: p.titulo, keyboard: true, riseOnHover: true,
-          zIndexOffset: p.id === sel ? 1000 : 0 }).on('click', () => this.elegir.emit(p.id)).addTo(this.capa);
-      }
-      if (pts.length && !this.encuadrado) { this.encuadrar(); this.encuadrado = true; }
-      const s = pts.find(p => p.id === sel);
-      if (s) this.mapa!.panTo([s.lat, s.lon]);
-    });
+    effect(() => { const pts = this.puntos(), sel = this.seleccionado(); if (!this.motor) this.iniciar(); else this.pintar(pts, sel); });
+    window.addEventListener('gm-fallo', this.alFallar);
   }
 
-  private crear() {
-    this.mapa = L.map(this.el().nativeElement, { center: [38.99, -1.86], zoom: 9, zoomControl: false, attributionControl: false });
-    this.capa.addTo(this.mapa);
-    this.ponerFondo();
-  }
-
-  private async ponerFondo() {
+  private async iniciar() {
+    if (this.iniciando) return; this.iniciando = true;
     let cfg: ConfigMapa = { proveedor: 'pnoa' };
-    try { cfg = await firstValueFrom(this.http.get<ConfigMapa>('/api/mapa/config')); } catch { /* sin conexión: PNOA */ }
-    if (!this.mapa) return;
+    try { cfg = await firstValueFrom(this.http.get<ConfigMapa>('/api/mapa/config')); } catch { /* sin conexión */ }
     if (cfg.proveedor === 'google') {
-      this.google = { clave: cfg.clave, sesion: cfg.sesion };
-      L.tileLayer(`https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=${cfg.sesion}&key=${cfg.clave}`,
-        { maxZoom: 21, tileSize: 256 }).addTo(this.mapa);
-      this.fuente.set('Google Maps');
-      this.mapa.on('moveend', () => { clearTimeout(this.tCopy); this.tCopy = setTimeout(() => this.copyright(), 500); });
-      this.copyright();
-    } else {
-      L.tileLayer('https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
-        { maxZoom: 19 }).addTo(this.mapa);
-      L.tileLayer('https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&format=image/png&layer=IGNBaseOrto&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
-        { maxZoom: 19, opacity: 0.9 }).addTo(this.mapa);
-      this.fuente.set('PNOA © IGN');
+      try { await cargarGoogle(cfg.clave); this.aGoogle(); return; } catch { /* PNOA */ }
+    }
+    this.aLeaflet();
+  }
+
+  private aGoogle() {
+    this.gmapa = new google.maps.Map(this.el().nativeElement, {
+      center: { lat: 38.99, lng: -1.86 }, zoom: 9, mapTypeId: 'hybrid', disableDefaultUI: true, clickableIcons: false,
+      gestureHandling: 'greedy', keyboardShortcuts: false, tilt: 0,
+    });
+    this.motor = 'google'; this.fuente.set('');
+    this.pintar(this.puntos(), this.seleccionado());
+  }
+
+  private aLeaflet() {
+    if (this.motor === 'leaflet') return;
+    this.limpiarGoogle(); this.gmapa = null;
+    const el = this.el().nativeElement; el.innerHTML = '';
+    this.lmapa = L.map(el, { center: [38.99, -1.86], zoom: 9, zoomControl: false, attributionControl: false });
+    L.tileLayer('https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
+      { maxZoom: 19 }).addTo(this.lmapa);
+    L.tileLayer('https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&format=image/png&layer=IGNBaseOrto&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
+      { maxZoom: 19, opacity: 0.9 }).addTo(this.lmapa);
+    this.capa.addTo(this.lmapa);
+    this.motor = 'leaflet'; this.fuente.set('PNOA © IGN'); this.encuadrado = false;
+    this.pintar(this.puntos(), this.seleccionado());
+  }
+
+  private pintar(pts: PuntoMapa[], sel: string | null) {
+    const orden = [...pts].sort((a, b) => +(a.id === sel) - +(b.id === sel));   // el seleccionado, encima
+    if (this.motor === 'google') {
+      this.limpiarGoogle();
+      for (const p of orden) this.gmarcas.push(this.marcaGoogle(p, p.id === sel));
+    } else if (this.motor === 'leaflet') {
+      this.capa.clearLayers();
+      for (const p of orden) {
+        const icono = L.divIcon({ className: 'mc-icono', iconSize: [0, 0], iconAnchor: [0, 0], html: htmlMarca(p, p.id === sel) });
+        L.marker([p.lat, p.lon], { icon: icono, keyboard: true, zIndexOffset: p.id === sel ? 1000 : 0 })
+          .on('click', () => this.elegir.emit(p.id)).addTo(this.capa);
+      }
+    }
+    if (pts.length && !this.encuadrado) { this.encuadrar(); this.encuadrado = true; }
+    const s = pts.find(p => p.id === sel);
+    if (s) { if (this.gmapa) this.gmapa.panTo({ lat: s.lat, lng: s.lon }); else this.lmapa?.panTo([s.lat, s.lon]); }
+  }
+
+  /** Marcador HTML propio sobre Google (sin Map ID): una capa OverlayView por camión. */
+  private marcaGoogle(p: PuntoMapa, sel: boolean) {
+    const ov = new google.maps.OverlayView();
+    const div = document.createElement('div');
+    div.className = 'mc-icono'; div.style.position = 'absolute'; div.style.zIndex = sel ? '10' : '1';
+    div.innerHTML = htmlMarca(p, sel);
+    div.addEventListener('click', ev => { ev.stopPropagation(); this.elegir.emit(p.id); });
+    ov.onAdd = () => { ov.getPanes().overlayMouseTarget.appendChild(div); };
+    ov.draw = () => {
+      const pt = ov.getProjection().fromLatLngToDivPixel(new google.maps.LatLng(p.lat, p.lon));
+      if (pt) { div.style.left = pt.x + 'px'; div.style.top = pt.y + 'px'; }
+    };
+    ov.onRemove = () => div.remove();
+    ov.setMap(this.gmapa);
+    return ov;
+  }
+
+  private limpiarGoogle() { for (const m of this.gmarcas) m.setMap(null); this.gmarcas = []; }
+
+  encuadrar() {
+    const pts = this.puntos(); if (!pts.length) return;
+    if (this.gmapa) {
+      if (pts.length === 1) { this.gmapa.setCenter({ lat: pts[0].lat, lng: pts[0].lon }); this.gmapa.setZoom(14); return; }
+      const b = new google.maps.LatLngBounds(); for (const p of pts) b.extend({ lat: p.lat, lng: p.lon });
+      this.gmapa.fitBounds(b, 70);
+    } else if (this.lmapa) {
+      this.lmapa.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lon] as [number, number])).pad(0.25), { maxZoom: 14 });
     }
   }
 
-  /** Google exige mostrar el copyright de las imágenes de la zona visible. */
-  private async copyright() {
-    if (!this.mapa || !this.google) return;
-    const b = this.mapa.getBounds(), z = Math.round(this.mapa.getZoom());
-    const url = `https://tile.googleapis.com/tile/v1/viewport?session=${this.google.sesion}&key=${this.google.clave}` +
-      `&zoom=${z}&north=${b.getNorth()}&south=${b.getSouth()}&east=${b.getEast()}&west=${b.getWest()}`;
-    try {
-      const r = await fetch(url); const d = await r.json();
-      this.fuente.set(`Google Maps${d.copyright ? ' · ' + d.copyright : ''}`);
-    } catch { /* se queda el último */ }
-  }
-
-  encuadrar() {
-    const pts = this.puntos(); if (!this.mapa || !pts.length) return;
-    this.mapa.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lon] as [number, number])).pad(0.25), { maxZoom: 14 });
-  }
-
-  ngOnDestroy() { clearTimeout(this.tCopy); this.mapa?.remove(); }
+  ngOnDestroy() { window.removeEventListener('gm-fallo', this.alFallar); this.limpiarGoogle(); this.lmapa?.remove(); }
 }

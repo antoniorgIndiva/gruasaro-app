@@ -22,7 +22,7 @@ class Settings:
     cartrack_token: str = ""
     anthropic_api_key: str = ""     # opcional: lectura automática de tickets
     deca_modo: str = "simulado"     # simulado | saycu (cuando haya API)
-    google_maps_key: str = ""       # opcional: fondo de satélite de Google (Map Tiles API)
+    google_maps_key: str = ""       # opcional: satélite de Google (Maps JavaScript API)
 
 
 @lru_cache
