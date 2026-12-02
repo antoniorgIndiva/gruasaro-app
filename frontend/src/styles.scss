@@ -397,3 +397,11 @@ select.chip { padding: 6px 10px; }
   .ent-campo input { background: #fff; }
 }
 @media (prefers-reduced-motion: reduce) { .ent-logo, .ent-form, .ent-lema { animation: none; } }
+
+/* Aviso de versión nueva */
+.nueva-version { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 10px; background: #17222A; color: #fff; padding: 8px 8px 8px 16px; border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: .92rem; max-width: calc(100vw - 24px); animation: ent-sube .3s both; }
+.nueva-version button { border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer; background: #8FA0FF; color: #10195E; }
+.nueva-version button.cerrar { background: transparent; color: rgba(255,255,255,.7); padding: 8px; }
+@media (min-width: 1000px) { .nueva-version { bottom: 24px; left: auto; right: 24px; transform: none; } }
