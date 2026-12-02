@@ -123,32 +123,23 @@ def _columnas(d: _Doc, y0: float, y1: float) -> None:
 
 def _tabla(d: _Doc, ymm: float, lineas: list[dict], alto_min: float, pie: list[tuple[str, str]] | None = None,
            nueva_hoja=None) -> float:
-    """Tabla CONCEPTO / KM / IMPORTE del talonario. Si no cabe en la hoja, cierra con «Suma y sigue»,
-    abre una hoja nueva (con la cabecera completa si se pasa nueva_hoja) y empieza con «Suma anterior»."""
+    """Tabla CONCEPTO / KM / IMPORTE del talonario. Si no cabe en la hoja, sigue en otra
+    (con la cabecera completa si se pasa nueva_hoja)."""
     c = d.c
     ly = _cab_tabla(d, ymm); seg = ly
-    acumulado = 0.0
     for l in lineas:
         txt = simpleSplit(l.get("descripcion") or "", "Helvetica", 9.5, X1 - X0 - 6 * mm)
         h = max(9.0, len(txt) * 4.4 + 4.5)
         if ly + h > (252 if nueva_hoja else 238):
-            d.texto(X1 - 3 * mm, ly + 5.5, "Suma y sigue", "Helvetica-Oblique", 9.5, AZUL, "der")
-            d.texto(X3 - 3 * mm, ly + 5.5, euros(acumulado), "Helvetica-Bold", alinear="der")
-            ly += 9
             _columnas(d, seg, ly); c.setStrokeColor(AZUL); c.setLineWidth(1.4); c.line(X0, d.y(ly), X3, d.y(ly))
             d.hoja += 1
             c.showPage()
             ly = _cab_tabla(d, nueva_hoja() if nueva_hoja else 20); seg = ly
-            d.texto(X1 - 3 * mm, ly + 5.5, "Suma anterior", "Helvetica-Oblique", 9.5, AZUL, "der")
-            d.texto(X3 - 3 * mm, ly + 5.5, euros(acumulado), "Helvetica-Bold", alinear="der")
-            c.setStrokeColor(colors.HexColor("#D7DBEC")); c.setLineWidth(0.4); c.line(X0, d.y(ly + 9), X3, d.y(ly + 9))
-            ly += 9
         for i, t in enumerate(txt):
             d.texto(X0 + 3 * mm, ly + 5.5 + i * 4.4, t)
         if float(l.get("km") or 0):
             d.texto(X2 - 3 * mm, ly + 5.5, f"{float(l['km']):g}", alinear="der")
         d.texto(X3 - 3 * mm, ly + 5.5, euros(l.get("importe") or 0), alinear="der")
-        acumulado += float(l.get("importe") or 0)
         c.setStrokeColor(colors.HexColor("#D7DBEC")); c.setLineWidth(0.4); c.line(X0, d.y(ly + h), X3, d.y(ly + h))
         ly += h
     pie_h = len(pie) * 5.5 + 4 if pie else 0
