@@ -1,0 +1,134 @@
+import { HttpClient } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { ArchivosService } from '../core/archivos.service';
+import { DatosService } from '../core/datos.service';
+import { MaestrosService } from '../core/maestros.service';
+import { CATEGORIAS_GASTO, FORMAS_PAGO, Gasto } from '../core/modelos';
+import { SincroService } from '../core/sincro.service';
+import { comprimirImagen, diaLocal, eur, fechaCorta, mesLocal, textoError, uuid } from '../core/util';
+
+interface FormGasto { id?: string; fecha: string; categoria: string; total: number | null; iva_pct: number; vehiculo_id: string; conductor_id: string;
+  proveedor: string; num_factura: string; pago: string; notas: string; foto: string | null; }
+
+@Component({
+  selector: 'app-gastos',
+  imports: [FormsModule],
+  template: `
+  <div class="fila entre"><h1 class="titulo">Gastos</h1><button class="btn primario" (click)="abrir()">Añadir gasto</button></div>
+  <div class="fila envuelve">
+    <input type="month" class="chip" [ngModel]="mes()" (ngModelChange)="cambiarMes($event)" aria-label="Mes">
+    @if (gastos().length) { <button class="chip" (click)="arch.descargar('/api/gastos/exportar/csv?mes=' + mes(), 'gastos-' + mes() + '.csv')">Exportar para la gestoría (CSV)</button> }
+  </div>
+  <div class="kpis">
+    <div class="kpi lead"><b>{{ eur(total()) }}</b><span>gastado en {{ gastos().length }} apuntes</span></div>
+    <div class="kpi"><b>{{ eur(ivaSop()) }}</b><span>IVA soportado</span></div>
+    <div class="kpi"><b>{{ porTipo().length ? porTipo()[0][0] : '—' }}</b><span>mayor partida</span></div>
+  </div>
+  @if (gastos().length) {
+    <h3>Por tipo de gasto</h3>
+    <div class="lista">@for (g of porTipo(); track g[0]) { <div class="item"><div class="crece"><div class="t">{{ g[0] }}</div>
+      <div class="barra"><i [style.width.%]="100 * g[1] / porTipo()[0][1]"></i></div></div><b class="importe">{{ eur(g[1]) }}</b></div> }</div>
+    <h3>Por camión</h3>
+    <div class="lista">@for (g of porCamion(); track g[0]) { <div class="item"><div class="crece"><div class="t">{{ g[0] }}</div>
+      <div class="barra"><i [style.width.%]="100 * g[1] / porCamion()[0][1]"></i></div></div><b class="importe">{{ eur(g[1]) }}</b></div> }</div>
+    <h3>Apuntes</h3>
+    <div class="lista">@for (g of gastos(); track g.id) {
+      <button class="item" (click)="g.origen === 'oficina' && abrir(g)" [disabled]="g.origen === 'jornada'">
+        <div class="crece"><div class="t">{{ g.categoria }}{{ g.proveedor ? ', ' + g.proveedor : '' }}</div>
+          <div class="s">{{ fechaCorta(g.fecha) }}{{ g.vehiculo_id ? ', ' + m.nombreVehiculo(g.vehiculo_id) : '' }}{{ g.origen === 'jornada' ? ', de la jornada de ' + m.nombreUsuario(g.conductor_id) : g.num_factura ? ', factura ' + g.num_factura : '' }}</div></div>
+        <b class="importe">{{ eur(g.total) }}</b></button> }</div>
+  } @else { <div class="vacio"><h2>Sin gastos este mes</h2><p class="nota">El gasoil y los peajes que apuntan los conductores al cerrar la jornada también salen aquí.</p></div> }
+
+  @if (form(); as f) {
+    <div class="hoja-fondo"><form class="hoja" (ngSubmit)="guardar()">
+      <div class="hoja-cab"><h2>{{ f.id ? 'Editar gasto' : 'Nuevo gasto' }}</h2><button type="button" class="x" (click)="form.set(null)" aria-label="Cerrar">✕</button></div>
+      <div class="campo"><span>Foto del ticket o la factura</span>
+        <div class="fila envuelve">
+          <label class="btn">{{ f.foto ? 'Cambiar foto' : 'Hacer o añadir foto' }}<input type="file" accept="image/*" capture="environment" class="oculto" (change)="foto($event)"></label>
+          @if (f.foto) { <button type="button" class="btn" (click)="leerTicket()" [disabled]="leyendo()">{{ leyendo() ? 'Leyendo…' : 'Rellenar con la foto' }}</button> }
+        </div>
+        @if (f.foto) { <div class="fotos"><img [src]="f.foto" alt="Ticket"></div> }
+      </div>
+      <div class="dos">
+        <label class="campo"><span>Fecha</span><input name="f" type="date" [(ngModel)]="f.fecha" required></label>
+        <label class="campo"><span>Tipo</span><select name="c" [(ngModel)]="f.categoria">@for (c of categorias; track c) { <option [value]="c">{{ c }}</option> }</select></label>
+      </div>
+      <div class="dos">
+        <label class="campo"><span>Total con IVA (€)</span><input name="t" type="number" step="0.01" min="0" [(ngModel)]="f.total" required></label>
+        <label class="campo"><span>IVA (%)</span><input name="i" type="number" step="0.01" min="0" [(ngModel)]="f.iva_pct"></label>
+      </div>
+      @if (f.total) { <p class="nota">Base {{ eur(f.total / (1 + f.iva_pct / 100)) }} más IVA {{ eur(f.total - f.total / (1 + f.iva_pct / 100)) }}</p> }
+      <div class="dos">
+        <label class="campo"><span>Camión</span><select name="v" [(ngModel)]="f.vehiculo_id"><option value="">Ninguno</option>
+          @for (v of m.vehiculosActivos(); track v.id) { <option [value]="v.id">{{ v.nombre }}</option> }</select></label>
+        <label class="campo"><span>Conductor</span><select name="co" [(ngModel)]="f.conductor_id"><option value="">Ninguno</option>
+          @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select></label>
+      </div>
+      <div class="dos">
+        <label class="campo"><span>Proveedor</span><input name="p" [(ngModel)]="f.proveedor"></label>
+        <label class="campo"><span>Nº de factura</span><input name="n" [(ngModel)]="f.num_factura"></label>
+      </div>
+      <label class="campo"><span>Forma de pago</span><select name="pg" [(ngModel)]="f.pago">@for (p of pagos; track p) { <option [value]="p">{{ p }}</option> }</select></label>
+      <label class="campo"><span>Notas</span><textarea name="no" [(ngModel)]="f.notas"></textarea></label>
+      @if (error()) { <p class="error">{{ error() }}</p> }
+      <button class="btn primario bloque">Guardar gasto</button>
+      @if (f.id) { <button type="button" class="btn peligro bloque" style="margin-top:10px" (click)="borrar()">{{ armado() ? 'Pulsa otra vez para borrar' : 'Borrar gasto' }}</button> }
+    </form></div>
+  }`,
+})
+export class GastosComponent {
+  m = inject(MaestrosService); arch = inject(ArchivosService);
+  private http = inject(HttpClient); private datos = inject(DatosService); private sincro = inject(SincroService);
+  eur = eur; fechaCorta = fechaCorta; categorias = CATEGORIAS_GASTO; pagos = FORMAS_PAGO;
+  mes = signal(mesLocal()); gastos = signal<Gasto[]>([]); form = signal<FormGasto | null>(null);
+  error = signal(''); armado = signal(false); leyendo = signal(false);
+  total = computed(() => this.gastos().reduce((s, g) => s + +g.total, 0));
+  ivaSop = computed(() => this.gastos().reduce((s, g) => s + (+g.total - +g.total / (1 + +g.iva_pct / 100)), 0));
+  private agrupar = (k: (g: Gasto) => string) => { const m = new Map<string, number>(); for (const g of this.gastos()) m.set(k(g), (m.get(k(g)) ?? 0) + +g.total); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  porTipo = computed(() => this.agrupar(g => g.categoria));
+  porCamion = computed(() => this.agrupar(g => g.vehiculo_id ? this.m.nombreVehiculo(g.vehiculo_id) : 'Sin camión'));
+
+  constructor() { this.m.cargar(); this.cargar(); this.sincro.enviado.subscribe(() => this.cargar()); }
+  cambiarMes(v: string) { if (v) { this.mes.set(v); this.cargar(); } }
+  async cargar() { try { this.gastos.set((await this.datos.obtener<Gasto[]>(`/api/gastos?mes=${this.mes()}`, `gastos:${this.mes()}`)).datos); } catch { } }
+
+  async abrir(g?: Gasto) {
+    this.error.set(''); this.armado.set(false);
+    this.form.set({ id: g?.id, fecha: g?.fecha ?? diaLocal(), categoria: g?.categoria ?? 'Gasoil', total: g ? +g.total : null, iva_pct: g ? +g.iva_pct : 21,
+      vehiculo_id: g?.vehiculo_id ?? '', conductor_id: g?.conductor_id ?? '', proveedor: g?.proveedor ?? '', num_factura: g?.num_factura ?? '',
+      pago: g?.pago ?? 'Tarjeta', notas: g?.notas ?? '', foto: null });
+    if (g?.con_foto) { const u = await this.arch.blob(`/api/gastos/${g.id}/foto`).then(b => new Promise<string>(r => { const fr = new FileReader(); fr.onload = () => r(fr.result as string); fr.readAsDataURL(b); })).catch(() => null); this.form.update(f => f && { ...f, foto: u, fotoExistente: true } as any); }
+  }
+  async foto(ev: Event) {
+    const inp = ev.target as HTMLInputElement; const file = inp.files?.[0]; inp.value = ''; if (!file) return;
+    try { const d = await comprimirImagen(file, 1400, 0.7); this.form.update(f => f && { ...f, foto: d, fotoExistente: false } as any); } catch { alert('No se ha podido leer la foto'); }
+  }
+  async leerTicket() {
+    const f = this.form()!; this.leyendo.set(true); this.error.set('');
+    try {
+      const r = await firstValueFrom(this.http.post<any>('/api/gastos/leer-ticket', { imagen: f.foto }));
+      this.form.set({ ...f, fecha: /^\d{4}-\d{2}-\d{2}$/.test(r.fecha) ? r.fecha : f.fecha, total: +r.total || f.total, iva_pct: r.iva_pct ?? f.iva_pct,
+        proveedor: r.proveedor || f.proveedor, num_factura: r.num_factura || f.num_factura, categoria: r.categoria || f.categoria });
+    } catch (e) { this.error.set(textoError(e)); } finally { this.leyendo.set(false); }
+  }
+  async guardar() {
+    const f = this.form()! as FormGasto & { fotoExistente?: boolean }; this.error.set('');
+    if (!f.total) { this.error.set('Indica el importe'); return; }
+    const v = (s: string) => s.trim() || null;
+    const body = { id: f.id ?? uuid(), fecha: f.fecha, categoria: f.categoria, total: +f.total, iva_pct: +f.iva_pct, vehiculo_id: f.vehiculo_id || null,
+      conductor_id: f.conductor_id || null, proveedor: v(f.proveedor), num_factura: v(f.num_factura), pago: f.pago, notas: v(f.notas),
+      foto: f.fotoExistente ? null : f.foto };
+    try {
+      if (f.id) await firstValueFrom(this.http.put(`/api/gastos/${f.id}`, body));
+      else await this.sincro.registrar({ id: body.id, metodo: 'POST', url: '/api/gastos', cuerpo: body, descripcion: `Gasto: ${f.categoria}` });
+      this.form.set(null); setTimeout(() => this.cargar(), 600);
+    } catch (e) { this.error.set(textoError(e)); }
+  }
+  async borrar() {
+    if (!this.armado()) { this.armado.set(true); return; }
+    try { await firstValueFrom(this.http.delete(`/api/gastos/${this.form()!.id}`)); this.form.set(null); this.cargar(); }
+    catch (e) { this.error.set(textoError(e)); }
+  }
+}

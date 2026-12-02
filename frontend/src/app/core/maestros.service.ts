@@ -1,0 +1,58 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from './auth.service';
+import { DatosService } from './datos.service';
+import { Cliente, Empresa, Usuario, Vehiculo } from './modelos';
+
+/** Clientes, camiones, equipo y datos de empresa, con copia en el móvil para usarlos sin cobertura. */
+@Injectable({ providedIn: 'root' })
+export class MaestrosService {
+  private datos = inject(DatosService);
+  private http = inject(HttpClient);
+  private auth = inject(AuthService);
+
+  readonly clientes = signal<Cliente[]>([]);
+  readonly vehiculos = signal<Vehiculo[]>([]);
+  readonly usuarios = signal<Usuario[]>([]);
+  readonly empresa = signal<Empresa | null>(null);
+
+  readonly clientesActivos = computed(() => this.clientes().filter(c => c.activo).sort((a, b) => a.nombre.localeCompare(b.nombre)));
+  readonly vehiculosActivos = computed(() => this.vehiculos().filter(v => v.activo));
+  readonly conductores = computed(() => this.usuarios().filter(u => u.activo && u.roles.includes('conductor')));
+
+  async cargar() {
+    const t = <T>(url: string, clave: string, s: (v: T) => void) => this.datos.obtener<T>(url, clave).then(r => s(r.datos)).catch(() => {});
+    await Promise.all([
+      t<Cliente[]>('/api/clientes', 'clientes', v => this.clientes.set(v)),
+      t<Vehiculo[]>('/api/vehiculos', 'vehiculos', v => this.vehiculos.set(v)),
+      t<Usuario[]>('/api/usuarios', 'usuarios', v => this.usuarios.set(v)),
+      t<Empresa>('/api/empresa', 'empresa', v => this.empresa.set(v)),
+    ]);
+  }
+
+  cliente(id: string | null | undefined) { return this.clientes().find(c => c.id === id); }
+  vehiculo(id: string | null | undefined) { return this.vehiculos().find(v => v.id === id); }
+  usuario(id: string | null | undefined) { return this.usuarios().find(u => u.id === id); }
+  nombreCliente(id: string | null | undefined) { return this.cliente(id)?.nombre ?? 'Cliente'; }
+  nombreVehiculo(id: string | null | undefined) {
+    const v = this.vehiculo(id); return v ? `${v.nombre}${v.matricula ? ' (' + v.matricula + ')' : ''}` : '—';
+  }
+  nombreUsuario(id: string | null | undefined) { return this.usuario(id)?.nombre ?? '—'; }
+
+  /** Importe según la tarifa del cliente (el servidor hace el mismo cálculo al guardar el albarán). */
+  tarifa(clienteId: string, km: number, horas: number): number {
+    const c = this.cliente(clienteId); if (!c) return 0;
+    return Math.round((+c.tarifa_servicio + km * +c.tarifa_km + horas * +c.tarifa_hora) * 100) / 100;
+  }
+
+  /** Alta de cliente (necesita conexión). */
+  async crearCliente(body: Partial<Cliente>, forzar = false): Promise<Cliente> {
+    const c = await firstValueFrom(this.http.post<Cliente>(`/api/clientes${forzar ? '?forzar=true' : ''}`, body));
+    this.clientes.update(l => [...l, c]);
+    await this.datos.guardarCopia('clientes', this.clientes());
+    return c;
+  }
+
+  get yo() { return this.auth.usuario(); }
+}

@@ -10,7 +10,7 @@ const SIGUIENTE: Record<EstadoFichaje, TipoFichaje[]> = {
 };
 const TRAS: Record<TipoFichaje, EstadoFichaje> = { entrada: 'trabajando', reanudar: 'trabajando', pausa: 'pausa', salida: 'fuera' };
 
-export interface UltimoKm { km: number | null; fecha: string | null; conductor: string | null; }
+export interface UltimoKm { km: number | null; fecha: string | null; conductor: string | null; fuente?: 'cartrack' | 'cierre' | null; }
 
 /**
  * Fichajes y jornada del día del usuario. Funciona igual con y sin cobertura:

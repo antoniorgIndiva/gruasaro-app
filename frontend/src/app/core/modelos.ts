@@ -105,3 +105,62 @@ export interface EstadoServidor {
 export const esGestion = (u: Usuario | null) => !!u && u.roles.some(r => r === 'encargado' || r === 'oficina');
 export const esEncargado = (u: Usuario | null) => !!u && u.roles.includes('encargado');
 export const conduce = (u: Usuario | null) => !!u && u.roles.includes('conductor');
+
+// ── Fase 2 ───────────────────────────────────────────────
+export type TipoServicio = 'entrega' | 'recogida' | 'traslado';
+export const TIPOS_SERVICIO: Record<TipoServicio, string> = { entrega: 'Entrega', recogida: 'Recogida', traslado: 'Traslado' };
+
+export interface Empresa {
+  nombre_comercial: string; titular: string | null; nif: string | null; direccion: string | null; apartado: string | null;
+  telefono: string | null; email: string | null; iva_pct: number; retencion_pct: number; tiene_logo: boolean; jornada_diaria_horas: number;
+}
+
+export interface Porte {
+  id: string; fecha: string; hora: string | null; conductor_id: string; vehiculo_id: string | null; cliente_id: string;
+  tipo: TipoServicio; maquina: string | null; ctr: string | null; maq: string | null; origen: string | null; destino: string | null;
+  importe: number | null; notas: string | null; estado: 'pendiente' | 'encurso' | 'hecho' | 'anulado'; inicio: string | null;
+  albaran_id: string | null; deca_numero: string | null; deca_url: string | null; deca_emitido_en: string | null; deca_simulado: boolean;
+}
+
+export interface Albaran {
+  id: string; numero: number | null; fecha: string; hora: string | null; conductor_id: string; vehiculo_id: string | null;
+  jornada_id: string | null; porte_id: string | null; cliente_id: string; tipo: TipoServicio; maquina: string | null;
+  ctr: string | null; maq: string | null; origen: string | null; destino: string | null; km: number; horas_espera: number;
+  importe: number; importe_manual: boolean; receptor: string | null; receptor_dni: string | null; observaciones: string | null;
+  con_firma: boolean; num_fotos: number; factura_id: string | null; creado_en: string; pendiente?: boolean;
+}
+
+export interface LineaFactura { albaran_id: string; albaran_numero: number; descripcion: string; km: number; importe: number; }
+
+export interface Factura {
+  id: string; codigo: string; rectificativa: boolean; rectifica_id: string | null; motivo: string | null; fecha: string;
+  cliente_id: string; cliente: Record<string, string | null>; emisor: Record<string, string | null>; lineas: LineaFactura[];
+  base: number; iva_pct: number; iva: number; ret_pct: number; ret: number; total: number; vencimiento: string;
+  estado: 'emitida' | 'cobrada' | 'rectificada'; fecha_cobro: string | null;
+}
+
+export const CATEGORIAS_GASTO = ['Gasoil', 'AdBlue', 'Taller y reparaciones', 'Neumáticos', 'Recambios', 'Peajes', 'ITV', 'Seguro',
+  'Tacógrafo', 'Lavado', 'Dietas', 'Impuestos y tasas', 'Otros'];
+export const FORMAS_PAGO = ['Tarjeta', 'Transferencia', 'Efectivo', 'Domiciliación'];
+
+export interface Gasto {
+  id: string; fecha: string; categoria: string; total: number; iva_pct: number; vehiculo_id: string | null; conductor_id: string | null;
+  proveedor: string | null; num_factura: string | null; pago: string | null; notas: string | null; con_foto: boolean; origen: 'oficina' | 'jornada';
+}
+
+export interface AvisoCaducidad { tipo: 'vehiculo' | 'usuario'; ref: string; nombre: string; documento: string; fecha: string; dias: number; grave: boolean; }
+
+export interface Resumen {
+  mes: string;
+  por_facturar: { importe: number; albaranes: number };
+  pendiente_cobro: { importe: number; facturas: number; vencidas: number; importe_vencido: number };
+  servicios_mes: { importe: number; albaranes: number };
+  km_mes: number; gastos_mes: number;
+  por_conductor: { conductor_id: string; nombre: string; servicios: number; importe: number; km: number; porcentaje: number }[];
+  avisos: AvisoCaducidad[];
+}
+
+export interface CamionCartrack {
+  vehiculo_id: string; matricula: string; lat: number | null; lon: number | null; velocidad: number | null; contacto: boolean | null;
+  odometro_km: number | null; combustible: number | null; evento_ts: number | null;
+}

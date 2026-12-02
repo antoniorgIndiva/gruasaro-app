@@ -11,27 +11,40 @@ gruasaro/
 └─ docker-compose.yml
 ```
 
-## Estado: fase 1 (base)
+## Estado: fase 2 (toda la funcionalidad del prototipo)
 
-Hecho y probado:
+**Base (fase 1)**
 
 - **Acceso**: usuario y contraseña (argon2), sesión de 30 días para poder trabajar sin señal, cambio obligatorio
   de la contraseña provisional, bloqueo de 15 min tras 5 fallos, cierre de sesión inmediato al dar de baja.
 - **Roles**: `encargado`, `oficina` y `conductor` (se pueden combinar: el encargado también conduce).
-- **Registro de jornada**: entrada, pausa, vuelta y salida, con validación de la secuencia.
-  - Los fichajes **no se pueden modificar ni borrar**, ni siquiera desde la base de datos (triggers de PostgreSQL).
-  - Se guardan dos horas: la del móvil y la de recepción, que pone siempre el servidor.
-  - El encargado añade fichajes olvidados o anula erróneos: quedan como filas nuevas, con autor y motivo.
-  - Informe mensual en PDF con horas ordinarias y extra, correcciones y firma del trabajador en la app.
-- **Jornada con camión**: km de salida tomados del último cierre de ese camión; cierre con km, gasoil, peajes e incidencias.
-- **Sin cobertura**: la app se abre sin señal; fichajes y jornadas se guardan en el móvil y se envían solos, en orden y
-  sin duplicarse, al volver la conexión. Lo pendiente de un usuario nunca se envía con la sesión de otro.
-- **Equipo** (alta de usuarios, camión habitual, caducidades de carnet, CAP y tarjeta), **flota** y **clientes**
-  (con aviso de duplicados por nombre o CIF).
-- **Pantallas**: móvil con barra inferior; escritorio con menú lateral para la oficina.
+- **Registro de jornada**: entrada, pausa, vuelta y salida. Los fichajes **no se pueden modificar ni borrar**, ni
+  siquiera desde la base de datos (triggers de PostgreSQL); correcciones del encargado como filas nuevas con autor
+  y motivo; informe mensual en PDF con horas extra y firma del trabajador.
+- **Jornada con camión**: km de salida leídos del cuentakilómetros de Cartrack (o del último cierre si no hay
+  Cartrack); cierre con km, gasoil, peajes e incidencias.
+- **Equipo, flota y clientes** (alta rápida de cliente desde cualquier formulario, aviso de duplicados).
 
-Siguientes fases: agenda de portes, albaranes con fotos y firma, gastos, facturación (conectada a un programa
-con Verifactu), Cartrack y DeCA de Saycu Soft.
+**Trabajo diario (fase 2)**
+
+- **Agenda de portes** por semana y conductor, con origen, destino, máquina y camión.
+- **DeCA** (documento de control administrativo) obligatorio antes de empezar un porte, con QR.
+  ⚠️ Mientras `DECA_MODO=simulado` los DeCA son de prueba y **no valen ante la inspección**; falta conectar la API
+  de Saycu Soft.
+- **Albaranes** con C.T.R., MAQ., receptor y DNI, fotos y firma en pantalla; importe calculado con la tarifa del
+  cliente (o a mano). PDF en formato talonario con logo, compartir por WhatsApp o email. Se pueden hacer sin
+  cobertura: fotos y firma se guardan en el móvil y se envían al volver la señal.
+- **Facturas** numeradas por serie (`2026-0001`), a partir de los albaranes sin facturar. Una factura emitida
+  **no se puede modificar ni borrar** (trigger); solo se marca cobrada o se anula con una **rectificativa**
+  (serie `R`), que libera sus albaranes. PDF con logo.
+  ⚠️ Pendiente **Verifactu**: no usar con clientes reales hasta conectarlo (o emitir desde un programa homologado).
+- **Gastos** por tipo y camión (incluye el gasoil y los peajes de las jornadas), foto del ticket con lectura
+  automática opcional (`ANTHROPIC_API_KEY`) y exportación CSV para la gestoría.
+- **Resumen** del mes: por facturar, pendiente de cobro, importe por conductor, km, gastos y avisos de caducidad.
+- **Mapa** de camiones en tiempo real (Cartrack) sobre ortofoto del PNOA (IGN).
+- **Pantallas**: móvil con barra inferior y «Más»; escritorio con menú lateral para la oficina.
+
+Archivos (fotos, firmas, tickets, logo) en el volumen `archivos` (`/srv/datos`), incluido en `deploy/backup.sh`.
 
 ## Desarrollo en local
 

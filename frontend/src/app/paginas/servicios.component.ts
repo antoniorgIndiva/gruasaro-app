@@ -1,0 +1,63 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
+import { AlbaranDetalleComponent } from '../comun/albaran-detalle.component';
+import { AlbaranFormComponent } from '../comun/albaran-form.component';
+import { AuthService } from '../core/auth.service';
+import { MaestrosService } from '../core/maestros.service';
+import { Albaran, TIPOS_SERVICIO } from '../core/modelos';
+import { ServiciosService } from '../core/servicios.service';
+import { SincroService } from '../core/sincro.service';
+import { eur, fechaCorta, mesLocal, rangoMes, rutaTxt } from '../core/util';
+
+type Filtro = 'todos' | 'porfacturar' | 'sinfirma' | 'facturados';
+
+@Component({
+  selector: 'app-servicios',
+  imports: [FormsModule, AlbaranFormComponent, AlbaranDetalleComponent],
+  template: `
+  <div class="fila entre"><h1 class="titulo">{{ auth.gestion() ? 'Servicios' : 'Mis servicios' }}</h1>
+    @if (auth.gestion()) { <button class="btn primario" (click)="nuevo.set(true)">Añadir</button> }</div>
+  <div class="fila envuelve">
+    <input type="month" class="chip" [ngModel]="mes()" (ngModelChange)="cambiarMes($event)" aria-label="Mes">
+    @if (auth.gestion()) {
+      <select class="chip" [ngModel]="conductor()" (ngModelChange)="conductor.set($event)" aria-label="Conductor"><option value="">Todos los conductores</option>
+        @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select>
+    }
+  </div>
+  <div class="chips">@for (c of filtros; track c[0]) { <button class="chip" [attr.aria-pressed]="filtro() === c[0]" (click)="filtro.set(c[0])">{{ c[1] }}</button> }</div>
+  @if (auth.gestion() && visibles().length) { <p class="nota">{{ visibles().length }} servicios, {{ eur(total()) }}</p> }
+  <div class="lista">
+    @for (a of visibles(); track a.id) {
+      <button class="item" (click)="detalle.set(a)">
+        <div class="crece"><div class="t">{{ ruta(a) }}</div>
+          <div class="s">{{ tipos[a.tipo] }} de {{ a.maquina || 'maquinaria' }}, {{ m.nombreCliente(a.cliente_id) }}</div>
+          <div class="s">{{ fechaCorta(a.fecha) }}{{ auth.gestion() ? ', ' + m.nombreUsuario(a.conductor_id) : '' }}{{ a.numero ? ', nº ' + a.numero : '' }}</div></div>
+        <div class="columna">@if (auth.gestion()) { <b class="importe">{{ eur(a.importe) }}</b> }
+          <span class="pill" [class.ok]="a.factura_id" [class.aviso-p]="a.pendiente || (!a.con_firma && !a.factura_id)">{{ a.pendiente ? 'Sin enviar' : a.factura_id ? 'Facturado' : a.con_firma ? 'Por facturar' : 'Sin firma' }}</span></div>
+      </button>
+    } @empty { <p class="nota" style="padding:14px">No hay servicios con este filtro.</p> }
+  </div>
+  @if (nuevo()) { <app-albaran-form (cerrar)="nuevo.set(false); $event && cargar()" /> }
+  @if (detalle(); as a) { <app-albaran-detalle [a]="a" (cerrar)="detalle.set(null); $event && cargar()" /> }`,
+})
+export class ServiciosComponent {
+  auth = inject(AuthService); m = inject(MaestrosService);
+  private srv = inject(ServiciosService); private sincro = inject(SincroService); private sub: Subscription;
+  eur = eur; ruta = rutaTxt; fechaCorta = fechaCorta; tipos = TIPOS_SERVICIO;
+  filtros: [Filtro, string][] = [['todos', 'Todos'], ['porfacturar', 'Por facturar'], ['sinfirma', 'Sin firma'], ['facturados', 'Facturados']];
+  mes = signal(mesLocal()); filtro = signal<Filtro>('todos'); conductor = signal('');
+  lista = signal<Albaran[]>([]); nuevo = signal(false); detalle = signal<Albaran | null>(null);
+  visibles = computed(() => this.lista().filter(a => (!this.conductor() || a.conductor_id === this.conductor()) && ({
+    todos: true, porfacturar: !a.factura_id, sinfirma: !a.con_firma, facturados: !!a.factura_id } as Record<Filtro, boolean>)[this.filtro()]));
+  total = computed(() => this.visibles().reduce((s, a) => s + +a.importe, 0));
+
+  constructor() { this.m.cargar(); this.cargar(); this.sub = this.sincro.enviado.subscribe(() => this.cargar()); }
+  ngOnDestroy() { this.sub.unsubscribe(); }
+  cambiarMes(v: string) { if (v) { this.mes.set(v); this.cargar(); } }
+  async cargar() {
+    const [d, h] = rangoMes(this.mes());
+    const r = await this.srv.albaranes(`desde=${d}&hasta=${h}`, `albaranes:${this.mes()}`);
+    this.lista.set(r.albaranes.filter(a => a.fecha >= d && a.fecha <= h));
+  }
+}

@@ -34,12 +34,15 @@ h3 { font-family: var(--condensada); font-weight: 600; font-size: 1.1rem; color:
 /* Estructura */
 .cuerpo { max-width: 1100px; margin: 0 auto; }
 main { padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); max-width: 680px; margin: 0 auto; }
+.menu.escritorio { display: none; }
 .menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   background: var(--superficie); border-top: 1px solid var(--linea); padding-bottom: env(safe-area-inset-bottom); }
 .menu a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 10px; font-size: .72rem; color: var(--apagado); text-decoration: none; }
 .menu a .ico { font-size: 1.25rem; line-height: 1.2; }
 .menu a.activo { color: var(--tinta); font-weight: 700; }
 @media (min-width: 900px) {
+  .menu.movil { display: none; }
+  .menu.escritorio { display: flex; }
   .cuerpo { display: grid; grid-template-columns: 220px 1fr; gap: 24px; }
   .menu { position: sticky; top: 90px; align-self: start; display: flex; flex-direction: column; border: 0; background: none; padding: 20px 0; }
   .menu a { flex-direction: row; gap: 10px; font-size: .95rem; padding: 10px 14px; border-radius: 10px; }
@@ -145,3 +148,41 @@ canvas.firma { display: block; width: 100%; height: 170px; background: #fff; bor
 .acceso-marca small { display: block; font-size: .85rem; font-style: normal; font-weight: 500; opacity: .8; margin-top: 6px; letter-spacing: .03em; text-transform: uppercase; }
 .acceso .tarjeta { width: 100%; max-width: 400px; }
 .acceso h1 { font-family: var(--condensada); font-size: 1.7rem; margin-bottom: 14px; }
+
+/* Fase 2 */
+.columna { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex: none; }
+.columna .btn { min-height: 40px; padding: 8px 12px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; background: var(--superficie); }
+.seg button { border: 0; background: none; padding: 11px 6px; cursor: pointer; font-weight: 600; border-right: 1px solid var(--linea); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+.oculto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+label.btn { position: relative; display: inline-flex; align-items: center; }
+.fotos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.fotos img { width: 86px; height: 86px; object-fit: cover; border-radius: 8px; border: 1px solid var(--linea); cursor: pointer; }
+.firma-img { background: #fff; border: 1px solid var(--linea); border-radius: 10px; max-width: 100%; max-height: 150px; }
+.barra { height: 8px; background: var(--hundido); border-radius: 4px; margin: 6px 0 4px; overflow: hidden; }
+.barra i { display: block; height: 100%; background: var(--acento); border-radius: 4px; }
+.bloque-item { display: block; }
+.linea { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+.linea input[type=number] { width: 104px; border: 1px solid var(--linea); border-radius: 8px; padding: 8px; background: var(--superficie); text-align: right; }
+.linea input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--acento); flex: none; }
+.totales { margin-top: 12px; font-variant-numeric: tabular-nums; }
+.totales div { display: flex; justify-content: space-between; padding: 3px 0; }
+.totales .gran { font-family: var(--condensada); font-weight: 700; font-size: 1.4rem; border-top: 2px solid var(--tinta); margin-top: 6px; padding-top: 8px; }
+.vacio { text-align: center; padding: 30px 18px; background: var(--superficie); border: 1px dashed var(--linea); border-radius: 14px; }
+.vacio h2 { font-family: var(--condensada); margin-bottom: 6px; }
+.qrbox { background: #fff; padding: 14px; border-radius: 12px; display: flex; justify-content: center; margin: 10px 0; }
+.hoja-fondo.encima { z-index: 50; }
+.sub { font-family: var(--condensada); font-size: 1.3rem; margin-bottom: 12px; }
+.logo-prev { max-height: 72px; background: #fff; padding: 6px; border-radius: 8px; border: 1px solid var(--linea); display: block; margin-bottom: 12px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; color: inherit; }
+a.btn.primario { color: var(--acento-tinta); }
+a.item { text-decoration: none; color: inherit; }
+.item .ico { font-size: 1.3rem; width: 28px; text-align: center; }
+select.chip { padding: 6px 10px; }
+.mapa { height: 340px; border-radius: 14px; overflow: hidden; border: 1px solid var(--linea); background: var(--hundido); }
+@media (min-width: 900px) { .mapa { height: 440px; } }
+.marca-camion { width: 34px; height: 34px; border-radius: 50%; color: #fff; font: 700 15px/30px var(--condensada); text-align: center; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.marca-camion.sel { outline: 4px solid #F5B700; }
+.leaflet-container { font: inherit; }

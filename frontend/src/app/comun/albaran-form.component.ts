@@ -1,0 +1,131 @@
+import { Component, OnInit, inject, input, output, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AuthService } from '../core/auth.service';
+import { MaestrosService } from '../core/maestros.service';
+import { Jornada, Porte, TIPOS_SERVICIO, TipoServicio } from '../core/modelos';
+import { SincroService } from '../core/sincro.service';
+import { comprimirImagen, diaLocal, eur, textoError, uuid } from '../core/util';
+import { ClienteSelectComponent } from './cliente-select.component';
+import { FirmaComponent } from './firma.component';
+
+/** Albarán digital: se guarda en el móvil y se envía solo (también sin cobertura). */
+@Component({
+  selector: 'app-albaran-form',
+  imports: [FormsModule, FirmaComponent, ClienteSelectComponent],
+  template: `
+  <div class="hoja-fondo">
+    <form class="hoja" (ngSubmit)="guardar()">
+      <div class="hoja-cab"><h2>Nuevo albarán</h2><button type="button" class="x" (click)="cerrar.emit(false)" aria-label="Cerrar">✕</button></div>
+      <label class="campo"><span>Cliente</span><app-cliente-select [(valor)]="f.cliente_id" /></label>
+      <div class="campo"><span>Tipo</span>
+        <div class="seg" role="group" aria-label="Tipo de servicio">
+          @for (t of tipos; track t[0]) { <button type="button" [attr.aria-pressed]="f.tipo === t[0]" (click)="f.tipo = t[0]">{{ t[1] }}</button> }
+        </div>
+      </div>
+      <label class="campo"><span>Máquina</span><input name="maquina" [(ngModel)]="f.maquina" placeholder="Ej. Manipulador JCB 536-70"></label>
+      <div class="dos">
+        <label class="campo"><span>C.T.R.</span><input name="ctr" [(ngModel)]="f.ctr" placeholder="Matrícula del tractor"></label>
+        <label class="campo"><span>MAQ.</span><input name="maq" [(ngModel)]="f.maq" placeholder="Matrícula de la máquina"></label>
+      </div>
+      <div class="dos">
+        <label class="campo"><span>Lugar de carga</span><input name="o" [(ngModel)]="f.origen"></label>
+        <label class="campo"><span>Lugar de descarga</span><input name="d" [(ngModel)]="f.destino"></label>
+      </div>
+      <div class="dos">
+        <label class="campo"><span>Km del porte</span><input name="km" type="number" inputmode="numeric" min="0" [(ngModel)]="f.km"></label>
+        <label class="campo"><span>Horas de espera</span><input name="he" type="number" inputmode="decimal" step="0.25" min="0" [(ngModel)]="f.horas_espera"></label>
+      </div>
+      <div class="dos">
+        <label class="campo"><span>Importe (€)</span><input name="imp" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="f.importe" [placeholder]="importeTarifa() || 'Según tarifa'">
+          <small>Vacío: según la tarifa del cliente.</small></label>
+        <label class="campo"><span>Hora</span><input name="hora" type="time" [(ngModel)]="f.hora"></label>
+      </div>
+      @if (auth.gestion() && !jornada()) {
+        <div class="dos">
+          <label class="campo"><span>Conductor</span><select name="cond" [(ngModel)]="f.conductor_id">
+            @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select></label>
+          <label class="campo"><span>Camión</span><select name="veh" [(ngModel)]="f.vehiculo_id"><option value="">Sin indicar</option>
+            @for (v of m.vehiculosActivos(); track v.id) { <option [value]="v.id">{{ v.nombre }}</option> }</select></label>
+        </div>
+        <label class="campo"><span>Fecha</span><input name="fecha" type="date" [(ngModel)]="f.fecha"></label>
+      }
+      <div class="campo"><span>Fotos de la máquina</span>
+        <label class="btn" style="display:inline-flex;align-items:center">Hacer o añadir fotos
+          <input type="file" accept="image/*" capture="environment" multiple class="oculto" (change)="fotosElegidas($event)"></label>
+        <div class="fotos">@for (src of fotos(); track $index) { <img [src]="src" alt="Foto {{ $index + 1 }}" (click)="quitarFoto($index)"> }</div>
+        <small>Hasta 3. Prueba del estado de la máquina al cargar o descargar. Toca una foto para quitarla.</small>
+      </div>
+      <div class="dos">
+        <label class="campo"><span>Receptor</span><input name="rec" [(ngModel)]="f.receptor" placeholder="Quien recibe o entrega"></label>
+        <label class="campo"><span>DNI/NIF del receptor</span><input name="dni" [(ngModel)]="f.receptor_dni"></label>
+      </div>
+      <div class="campo"><span>Firma del receptor</span><app-firma /></div>
+      <label class="campo"><span>Observaciones</span><textarea name="obs" [(ngModel)]="f.observaciones" placeholder="Daños visibles, golpes, falta de combustible…"></textarea></label>
+      @if (error()) { <p class="error">{{ error() }}</p> }
+      <button class="btn primario bloque" [disabled]="guardando()">Guardar albarán</button>
+    </form>
+  </div>`,
+})
+export class AlbaranFormComponent implements OnInit {
+  auth = inject(AuthService);
+  m = inject(MaestrosService);
+  private sincro = inject(SincroService);
+  porte = input<Porte | null>(null);
+  jornada = input<Jornada | null>(null);
+  cerrar = output<boolean>();
+  firma = viewChild.required(FirmaComponent);
+  tipos = Object.entries(TIPOS_SERVICIO) as [TipoServicio, string][];
+
+  f = {
+    cliente_id: '', tipo: 'entrega' as TipoServicio, maquina: '', ctr: '', maq: '', origen: '', destino: '',
+    km: null as number | null, horas_espera: null as number | null, importe: null as number | null,
+    hora: new Date().toTimeString().slice(0, 5), receptor: '', receptor_dni: '', observaciones: '',
+    conductor_id: '', vehiculo_id: '', fecha: diaLocal(),
+  };
+  fotos = signal<string[]>([]);
+  error = signal(''); guardando = signal(false);
+
+  ngOnInit() {
+    const p = this.porte();
+    if (p) Object.assign(this.f, { cliente_id: p.cliente_id, tipo: p.tipo, maquina: p.maquina ?? '', ctr: p.ctr ?? '', maq: p.maq ?? '',
+      origen: p.origen ?? '', destino: p.destino ?? '', importe: p.importe ?? null });
+    this.f.conductor_id = this.auth.usuario()?.id ?? '';
+    this.f.vehiculo_id = this.jornada()?.vehiculo_id ?? p?.vehiculo_id ?? '';
+  }
+
+  async fotosElegidas(ev: Event) {
+    const inp = ev.target as HTMLInputElement;
+    for (const file of Array.from(inp.files ?? [])) {
+      if (this.fotos().length >= 3) { alert('Máximo 3 fotos por albarán'); break; }
+      try { const d = await comprimirImagen(file); this.fotos.update(l => [...l, d]); } catch { alert('No se ha podido leer una foto'); }
+    }
+    inp.value = '';
+  }
+  quitarFoto(i: number) { this.fotos.update(l => l.filter((_, j) => j !== i)); }
+
+  async guardar() {
+    this.error.set('');
+    if (!this.f.cliente_id) { this.error.set('Elige el cliente'); return; }
+    this.guardando.set(true);
+    const id = uuid();
+    const vacio = (s: string) => s.trim() || null;
+    const cuerpo = {
+      id, creado_en: new Date().toISOString(), hora: this.f.hora || null, cliente_id: this.f.cliente_id, tipo: this.f.tipo,
+      maquina: vacio(this.f.maquina), ctr: vacio(this.f.ctr), maq: vacio(this.f.maq), origen: vacio(this.f.origen), destino: vacio(this.f.destino),
+      km: this.f.km ?? 0, horas_espera: this.f.horas_espera ?? 0, importe: this.f.importe || null,
+      receptor: vacio(this.f.receptor), receptor_dni: vacio(this.f.receptor_dni), observaciones: vacio(this.f.observaciones),
+      vehiculo_id: this.f.vehiculo_id || null, jornada_id: this.jornada()?.id ?? null, porte_id: this.porte()?.id ?? null,
+      firma: this.firma().png(), fotos: this.fotos(),
+      ...(this.auth.gestion() && !this.jornada() ? { conductor_id: this.f.conductor_id || null, fecha: this.f.fecha || null } : {}),
+    };
+    try {
+      await this.sincro.registrar({ id, metodo: 'POST', url: '/api/albaranes', cuerpo, descripcion: `Albarán de ${this.m.nombreCliente(this.f.cliente_id)}` });
+      this.cerrar.emit(true);
+    } catch (e) { this.error.set(textoError(e)); }
+    finally { this.guardando.set(false); }
+  }
+
+  /** Vista previa del importe con la tarifa (para el placeholder). */
+  importeTarifa() { return this.f.cliente_id ? eur(this.m.tarifa(this.f.cliente_id, this.f.km ?? 0, this.f.horas_espera ?? 0)) : ''; }
+}
+

@@ -2,8 +2,8 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 import { SincroService } from './core/sincro.service';
+import { SECCIONES } from './secciones';
 
-interface Seccion { ruta: string; texto: string; icono: string; }
 
 @Component({
   selector: 'app-shell',
@@ -31,12 +31,16 @@ interface Seccion { ruta: string; texto: string; icono: string; }
   }
 
   <div class="cuerpo">
-    <nav class="menu" aria-label="Secciones">
+    <nav class="menu escritorio" aria-label="Secciones">
       @for (s of secciones(); track s.ruta) {
-        <a [routerLink]="s.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: s.ruta === '/' }">
-          <span class="ico" aria-hidden="true">{{ s.icono }}</span>{{ s.texto }}
-        </a>
+        <a [routerLink]="s.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: s.ruta === '/' }"><span class="ico" aria-hidden="true">{{ s.icono }}</span>{{ s.texto }}</a>
       }
+    </nav>
+    <nav class="menu movil" aria-label="Secciones">
+      @for (s of principales(); track s.ruta) {
+        <a [routerLink]="s.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: s.ruta === '/' }"><span class="ico" aria-hidden="true">{{ s.icono }}</span>{{ s.texto }}</a>
+      }
+      @if (secciones().length > 5) { <a routerLink="/mas" routerLinkActive="activo"><span class="ico" aria-hidden="true">☰</span>Más</a> }
     </nav>
     <main><router-outlet /></main>
   </div>
@@ -46,16 +50,8 @@ export class ShellComponent {
   auth = inject(AuthService);
   sincro = inject(SincroService);
 
-  secciones = computed<Seccion[]>(() => {
-    const l: Seccion[] = [];
-    l.push({ ruta: '/', texto: 'Hoy', icono: '◷' });
-    l.push({ ruta: '/fichajes', texto: 'Fichajes', icono: '⏱' });
-    if (this.auth.gestion()) {
-      l.push({ ruta: '/equipo', texto: 'Equipo', icono: '👥' }, { ruta: '/clientes', texto: 'Clientes', icono: '🏢' });
-    }
-    l.push({ ruta: '/flota', texto: 'Flota', icono: '🚚' });
-    return l;
-  });
+  secciones = computed(() => SECCIONES(this.auth.usuario()));
+  principales = computed(() => this.secciones().length > 5 ? this.secciones().slice(0, 4) : this.secciones());
 
   constructor() {
     this.auth.refrescar().then(() => this.sincro.refrescar());

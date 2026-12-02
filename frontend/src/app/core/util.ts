@@ -45,3 +45,36 @@ export function textoError(e: any): string {
   if (e?.status === 0) return 'Sin conexión con el servidor';
   return 'Ha ocurrido un error. Inténtalo de nuevo.';
 }
+
+export const eur = (x: number | null | undefined) =>
+  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Math.round((x ?? 0) * 100) / 100);
+
+export function sumarDias(iso: string, n: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return diaLocal(new Date(y, m - 1, d + n));
+}
+
+export function rangoMes(mes: string): [string, string] {
+  const [y, m] = mes.split('-').map(Number);
+  return [`${mes}-01`, diaLocal(new Date(y, m, 0))];
+}
+
+export function rutaTxt(x: { origen?: string | null; destino?: string | null }): string {
+  if (x.origen && x.destino) return `${x.origen} a ${x.destino}`;
+  return x.origen || x.destino || 'Sin lugar indicado';
+}
+
+/** Reduce una foto del móvil a JPEG de como mucho `lado` px: los albaranes caben en la cola sin conexión. */
+export function comprimirImagen(f: File, lado = 1000, calidad = 0.65): Promise<string> {
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(f); const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, lado / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const ctx = c.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', calidad));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No se ha podido leer la imagen')); };
+    img.src = url;
+  });
+}
