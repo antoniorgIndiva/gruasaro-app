@@ -11,7 +11,7 @@ export interface PuntoMapa {
 
 /** Línea del recorrido (un color por tramo) y marcas de parada sobre ella. */
 export interface TrazoMapa { color: string; pts: [number, number][]; }
-export interface ParadaMapa { id: string; lat: number; lon: number; texto: string; titulo: string; tipo: 'inicio' | 'fin' | 'parada' | 'albaran'; }
+export interface ParadaMapa { id: string; lat: number; lon: number; texto: string; titulo: string; tipo: 'inicio' | 'fin' | 'parada' | 'albaran' | 'corta'; }
 
 type ConfigMapa = { proveedor: 'google'; clave: string } | { proveedor: 'pnoa' };
 

@@ -442,3 +442,4 @@ select.chip { padding: 6px 10px; }
 .rec-tit { font-family: var(--condensada); font-size: 1.35rem; margin: 6px 0 12px; text-transform: none; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip.activo { background: var(--acento); color: #fff; border-color: var(--acento); }
+.mp-corta span { width: 12px; height: 12px; padding: 0; border-width: 3px; }

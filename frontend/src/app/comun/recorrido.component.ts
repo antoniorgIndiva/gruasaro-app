@@ -11,12 +11,12 @@ export interface Recorrido {
   tramo?: string; km_declarados?: number;
 }
 
-/** Colores por velocidad (camión: más de 85 km/h se marca como exceso). */
+/** Colores por velocidad (camión: más de 90 km/h, el límite en autovía, se marca como exceso). */
 export const TRAMOS_VELOCIDAD = [
   { hasta: 30, color: '#F08C00', texto: 'Menos de 30 km/h' },
   { hasta: 60, color: '#FAB005', texto: '30 a 60' },
-  { hasta: 85, color: '#2F9E44', texto: '60 a 85' },
-  { hasta: 999, color: '#E03131', texto: 'Más de 85' },
+  { hasta: 91, color: '#2F9E44', texto: '60 a 90' },
+  { hasta: 999, color: '#E03131', texto: 'Más de 90 (límite de camión)' },
 ];
 const colorVel = (v: number) => TRAMOS_VELOCIDAD.find(t => v < t.hasta)!.color;
 const hhmm = (t: number) => new Date(t * 1000).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
@@ -35,7 +35,7 @@ export const duracion = (s: number) => { const m = Math.round(s / 60); return m 
         <div><b>{{ hora(d.resumen.inicio) }} – {{ hora(d.resumen.fin) }}</b><span>primer y último movimiento</span></div>
         <div><b>{{ dur(d.resumen.marcha_s) }}</b><span>en marcha</span></div>
         <div><b>{{ paradasReales().length }}</b><span>{{ paradasReales().length === 1 ? 'parada' : 'paradas' }} de más de 3 min</span></div>
-        <div [class.malo]="d.resumen.vel_max > 85"><b>{{ d.resumen.vel_max }} km/h</b><span>velocidad máxima</span></div>
+        <div [class.malo]="d.resumen.vel_max > 90"><b>{{ d.resumen.vel_max }} km/h</b><span>velocidad máxima</span></div>
         @if (d.km_declarados != null) {
           <div [class.malo]="difKm() > 15" [class.ok]="difKm() <= 15"><b>{{ km(d.km_declarados) }} km</b><span>apuntados en el albarán ({{ difKm() <= 15 ? 'cuadra' : 'no cuadra' }})</span></div>
         }
@@ -95,8 +95,9 @@ export class RecorridoComponent {
     const d = this.datos(); if (!d?.puntos.length) return [];
     const p0 = d.puntos[0], pn = d.puntos[d.puntos.length - 1];
     const out: ParadaMapa[] = [{ id: 'ini', lat: p0[1], lon: p0[2], tipo: 'inicio', texto: `Salida ${hhmm(p0[0])}`, titulo: 'Primer movimiento' }];
-    this.paradasReales().forEach((p, i) => out.push({ id: 'p' + i, lat: p.lat, lon: p.lon, tipo: p.albaran ? 'albaran' : 'parada',
-      texto: p.albaran ? `Alb. ${p.albaran} · ${hhmm(p.desde)}` : `${hhmm(p.desde)} · ${duracion(p.segundos)}`,
+    this.paradasReales().forEach((p, i) => out.push({ id: 'p' + i, lat: p.lat, lon: p.lon,
+      tipo: p.albaran ? 'albaran' : p.segundos < 900 && this.sel() !== 'p' + i ? 'corta' : 'parada',   // las cortas, solo un punto
+      texto: p.albaran ? `Alb. ${p.albaran} · ${hhmm(p.desde)}` : p.segundos < 900 && this.sel() !== 'p' + i ? '' : `${hhmm(p.desde)} · ${duracion(p.segundos)}`,
       titulo: `Parado de ${hhmm(p.desde)} a ${hhmm(p.hasta)} (${duracion(p.segundos)})` }));
     out.push({ id: 'fin', lat: pn[1], lon: pn[2], tipo: 'fin', texto: `Fin ${hhmm(pn[0])}`, titulo: 'Último movimiento' });
     return out;

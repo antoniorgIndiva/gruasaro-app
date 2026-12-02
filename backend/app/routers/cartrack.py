@@ -135,11 +135,13 @@ def ruta_dia(vehiculo_id: uuid.UUID, fecha: date, _: Usuario = Depends(con_rol(*
                       "km_inicio": j.km_inicio, "km_fin": j.km_fin} for j in jornadas]
     r["albaranes"] = [{"id": str(a.id), "numero": a.numero, "hora": a.hora, "ts": int(a.creado_en.timestamp()), "cliente": clientes.get(a.cliente_id),
                        "conductor": nombres.get(a.conductor_id), "origen": a.origen, "destino": a.destino, "km": float(a.km or 0)} for a in albs]
-    # Cada albarán se asocia a la parada en la que se hizo (o la más cercana en el tiempo, hasta 30 min)
-    for p in r.get("paradas", []):
-        cerca = [a for a in r["albaranes"] if p["desde"] - 1800 <= a["ts"] <= p["hasta"] + 1800]
-        if cerca:
-            p["albaran"] = min(cerca, key=lambda a: 0 if p["desde"] <= a["ts"] <= p["hasta"] else min(abs(a["ts"] - p["desde"]), abs(a["ts"] - p["hasta"])))["numero"]
+    # Cada albarán se asocia a una sola parada: aquella en la que se hizo o, si no, la más cercana en el tiempo (hasta 30 min)
+    ps = r.get("paradas", [])
+    for a in r["albaranes"]:
+        dist = lambda p: 0 if p["desde"] <= a["ts"] <= p["hasta"] else min(abs(a["ts"] - p["desde"]), abs(a["ts"] - p["hasta"]))
+        cand = [p for p in ps if not p.get("primera") and not p.get("ultima") and dist(p) <= 1800 and "albaran" not in p]
+        if cand:
+            min(cand, key=dist)["albaran"] = a["numero"]
     r["vehiculo"] = {"id": str(v.id), "nombre": v.nombre, "matricula": v.matricula}
     r["fecha"] = fecha.isoformat()
     return r
