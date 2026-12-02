@@ -178,3 +178,20 @@ def test_cartrack_todos_e_importar(client, escena, monkeypatch):
     assert client.post("/api/cartrack/importar", headers=he).json() == {"creados": [], "actualizados": []}
     assert client.get("/api/mapa/config", headers=he).json() == {"proveedor": "pnoa"}
     assert client.post("/api/cartrack/importar", headers=escena["hc"]).status_code == 403
+
+
+def test_rutas(client, escena, monkeypatch):
+    from app.routers import cartrack as ct
+    from app.config import get_settings
+    he, hc, v = escena["he"], escena["hc"], escena["v"]
+    pedido = {}
+    def falso(ruta, timeout=5):
+        pedido["ruta"] = ruta
+        return {"matricula": v["matricula"], "resumen": {"km": 12.3}, "puntos": [[1, 39.0, -1.8, 50]],
+                "paradas": [{"desde": 0, "hasta": 4_000_000_000, "segundos": 600, "lat": 39.0, "lon": -1.8}]}
+    monkeypatch.setattr(ct, "_consultar", falso)
+    import dataclasses
+    monkeypatch.setattr(ct, "get_settings", lambda: dataclasses.replace(get_settings(), cartrack_url="http://cartrack"))
+    r = client.get(f"/api/cartrack/ruta?vehiculo_id={v['id']}&fecha=2026-11-30", headers=he)
+    assert r.status_code == 200 and r.json()["resumen"]["km"] == 12.3 and "/api/ruta?matricula=" in pedido["ruta"]
+    assert client.get(f"/api/cartrack/ruta?vehiculo_id={v['id']}&fecha=2026-11-30", headers=hc).status_code == 403

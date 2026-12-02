@@ -186,7 +186,7 @@ interface FichaEquipo {
 
   @if (auth.gestion()) {
     <section class="panel o-flota">
-      <div class="panel-cab"><h2>Flota</h2>@if (camiones().length) { <span class="pill ok">Cartrack</span> }</div>
+      <div class="panel-cab"><h2>Camiones</h2>@if (camiones().length) { <span class="pill ok">Cartrack</span> }</div>
       @for (c of camionesOrden(); track c.matricula) {
         <button class="camion" [class.sel]="camionSel() === c.matricula" (click)="elegirCamion(c.matricula)">
           <span class="camion-ico" [style.background]="color(c)"><app-icono nombre="flota" [tam]="17" /></span>
@@ -204,7 +204,8 @@ interface FichaEquipo {
               <dt>Último dato</dt><dd>{{ c.evento_ts ? hhmm(fecha(c.evento_ts)) : '—' }}</dd>
               @if (cursoDe(c); as p) { <dt>En curso</dt><dd>{{ tipos[p.tipo] }} de {{ p.maquina || 'maquinaria' }}, {{ ruta(p) }}</dd> }
             </dl>
-            @if (!c.vehiculo_id) { <p class="nota">Este camión está en Cartrack pero no en la flota de la app.</p> }
+            @if (!c.vehiculo_id) { <p class="nota">Este camión está en Cartrack pero no en los camiones de la app.</p> }
+            @else { <a class="btn chico" routerLink="/camiones" [queryParams]="{ vista: 'rutas', camion: c.vehiculo_id }">Ver el recorrido de hoy</a> }
           </div>
         }
       } @empty {
@@ -213,9 +214,9 @@ interface FichaEquipo {
       }
       @if (sinFlota().length) {
         <div class="aviso info" style="margin-top:12px">
-          {{ sinFlota().length === 1 ? 'Hay 1 camión de Cartrack que no está' : 'Hay ' + sinFlota().length + ' camiones de Cartrack que no están' }} en la flota de la app
+          {{ sinFlota().length === 1 ? 'Hay 1 camión de Cartrack que no está' : 'Hay ' + sinFlota().length + ' camiones de Cartrack que no están' }} en los camiones de la app
           ({{ sinFlotaTxt() }}).
-          <button class="btn primario bloque" style="margin-top:10px" (click)="importar()" [disabled]="ocupado()">Añadir a la flota</button>
+          <button class="btn primario bloque" style="margin-top:10px" (click)="importar()" [disabled]="ocupado()">Darlos de alta</button>
         </div>
       }
     </section>
@@ -454,7 +455,7 @@ export class HoyComponent implements OnDestroy {
       const r = await this.srv.importarCartrack();
       await this.m.cargar();
       await this.cargarEquipo();
-      alert(r.creados.length ? `Añadidos a la flota: ${r.creados.map(c => c.matricula).join(', ')}.` : 'No había camiones nuevos');
+      alert(r.creados.length ? `Dados de alta: ${r.creados.map(c => c.matricula).join(', ')}.` : 'No había camiones nuevos');
     } catch (e) { alert(textoError(e)); } finally { this.ocupado.set(false); }
   }
 

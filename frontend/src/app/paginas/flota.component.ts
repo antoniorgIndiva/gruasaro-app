@@ -1,29 +1,69 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ServiciosService } from '../core/servicios.service';
 import { AuthService } from '../core/auth.service';
 import { DatosService } from '../core/datos.service';
 import { Vehiculo } from '../core/modelos';
-import { diasHasta, fechaCorta, textoError } from '../core/util';
+import { diaLocal, diasHasta, fechaCorta, fechaLarga, sumarDias, textoError } from '../core/util';
+import { Recorrido, RecorridoComponent } from '../comun/recorrido.component';
 
 const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', 'Camión portamaquinaria', 'Furgoneta', 'Otro'];
 
 @Component({
-  selector: 'app-flota',
-  imports: [FormsModule],
+  selector: 'app-camiones',
+  imports: [FormsModule, RecorridoComponent],
   template: `
-  <div class="fila entre"><h1 class="titulo">Flota</h1>
+  <div class="fila entre"><h1 class="titulo">Camiones</h1>
     @if (auth.gestion()) { <div class="fila"><button class="btn" (click)="importar()" [disabled]="importando()">{{ importando() ? 'Leyendo Cartrack…' : 'Traer de Cartrack' }}</button>
       <button class="btn primario" (click)="abrir()">Añadir</button></div> }</div>
+
+  @if (auth.gestion()) {
+    <div class="pestanas" role="tablist">
+      <button role="tab" [class.activa]="vista() === 'rutas'" (click)="irA('rutas')">Recorridos</button>
+      <button role="tab" [class.activa]="vista() === 'fichas'" (click)="irA('fichas')">Fichas y documentación</button>
+    </div>
+  }
+
+  @if (vista() === 'rutas' && auth.gestion()) {
+    <section class="panel">
+      <div class="fila envuelve rec-filtros">
+        <div class="chips">
+          @for (v of conMatricula(); track v.id) {
+            <button class="chip" [class.activo]="camion() === v.id" (click)="elegir(v.id)">{{ v.nombre }}</button>
+          }
+        </div>
+        <span class="crece"></span>
+        <button class="chip" (click)="cambiarDia(-1)" aria-label="Día anterior">‹</button>
+        <input type="date" class="chip" [ngModel]="fecha()" (ngModelChange)="ponerFecha($event)" [max]="hoy" aria-label="Día">
+        <button class="chip" (click)="cambiarDia(1)" [disabled]="fecha() >= hoy" aria-label="Día siguiente">›</button>
+        @if (fecha() !== hoy) { <button class="chip" (click)="ponerFecha(hoy)">Hoy</button> }
+      </div>
+      <h2 class="rec-tit">{{ nombreCamion() }} · {{ fechaLarga(fecha()) }}</h2>
+      @if (cargandoRuta()) { <div class="mapa-vacio"><p>Pidiendo el recorrido a Cartrack…</p></div> }
+      @else if (errorRuta()) { <div class="mapa-vacio"><p>{{ errorRuta() }}</p></div> }
+      @else { <app-recorrido [datos]="ruta()" /> }
+      @if (ruta()?.albaranes?.length) {
+        <h3>Albaranes de ese día con este camión</h3>
+        <div class="lista">@for (a of ruta()!.albaranes!; track a.id) {
+          <div class="item"><div class="crece"><div class="t">Albarán {{ a.numero }}{{ a.hora ? ', ' + a.hora : '' }} · {{ a.cliente }}</div>
+            <div class="s">{{ a.origen }} a {{ a.destino }}, {{ a.km }} km apuntados{{ a.conductor ? ', ' + a.conductor : '' }}</div></div></div>
+        }</div>
+      }
+    </section>
+  }
+
+  @if (vista() === 'fichas' || !auth.gestion()) {
   <div class="rejilla">
   @for (v of vehiculos(); track v.id) {
     <section class="tarjeta" [class.apagado]="!v.activo">
       <div class="fila entre">
         <div><div class="ruta">{{ v.nombre }}</div><div class="nota">{{ detalle(v) }}</div>
           @if (v.marca || v.modelo) { <div class="nota">{{ [v.marca, v.modelo].join(' ').trim() }}{{ v.anio ? ' (' + v.anio + ')' : '' }}{{ v.color ? ', ' + v.color.toLowerCase() : '' }}</div> }</div>
-        @if (auth.gestion()) { <button class="enlace" (click)="abrir(v)">Editar</button> }
+        @if (auth.gestion()) { <div class="columna"><button class="enlace" (click)="abrir(v)">Editar</button>
+          @if (v.matricula) { <button class="enlace" (click)="elegir(v.id); irA('rutas')">Ver recorrido</button> }</div> }
       </div>
       <dl class="kv">
         @if (v.bastidor) { <dt>Bastidor</dt><dd class="num">{{ v.bastidor }}</dd> }
@@ -35,6 +75,7 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
     </section>
   } @empty { <p class="nota">Sin vehículos dados de alta. Si los camiones llevan Cartrack, pulsa «Traer de Cartrack» para darlos de alta de una vez.</p> }
   </div>
+  }
 
   @if (form(); as f) {
     <div class="hoja-fondo">
@@ -69,6 +110,36 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
 })
 export class FlotaComponent {
   private srv = inject(ServiciosService);
+  private ruta_ = inject(ActivatedRoute); private router = inject(Router);
+  hoy = diaLocal(); fechaLarga = fechaLarga;
+  vista = signal<'rutas' | 'fichas'>('rutas');
+  camion = signal<string | null>(null);
+  fecha = signal(diaLocal());
+  ruta = signal<Recorrido | null>(null);
+  cargandoRuta = signal(false); errorRuta = signal('');
+  conMatricula = computed(() => this.vehiculos().filter(v => v.activo && v.matricula));
+  nombreCamion = computed(() => this.vehiculos().find(v => v.id === this.camion())?.nombre ?? '');
+
+  irA(v: 'rutas' | 'fichas') {
+    this.vista.set(v);
+    this.router.navigate([], { queryParams: { vista: v, camion: this.camion(), fecha: this.fecha() }, replaceUrl: true });
+    if (v === 'rutas') this.cargarRuta();
+  }
+  elegir(id: string) { this.camion.set(id); if (this.vista() === 'rutas') this.irA('rutas'); }
+  ponerFecha(f: string) { if (!f) return; this.fecha.set(f > this.hoy ? this.hoy : f); this.irA('rutas'); }
+  cambiarDia(n: number) { this.ponerFecha(sumarDias(this.fecha(), n)); }
+
+  private pedido = 0;
+  async cargarRuta() {
+    const id = this.camion(); if (!id) return;
+    const n = ++this.pedido;
+    this.cargandoRuta.set(true); this.errorRuta.set(''); this.ruta.set(null);
+    try {
+      const r = await firstValueFrom(this.http.get<Recorrido>(`/api/cartrack/ruta?vehiculo_id=${id}&fecha=${this.fecha()}`));
+      if (n === this.pedido) this.ruta.set(r);
+    } catch (e) { if (n === this.pedido) this.errorRuta.set(textoError(e)); }
+    finally { if (n === this.pedido) this.cargandoRuta.set(false); }
+  }
   detalle(v: Vehiculo) { return [v.matricula, v.tipo, v.activo ? '' : 'de baja'].filter(Boolean).join(', '); }
   importando = signal(false);
   async importar() {
@@ -89,7 +160,16 @@ export class FlotaComponent {
   form = signal<(Partial<Vehiculo> & { activo: boolean }) | null>(null);
   error = signal('');
 
-  constructor() { this.cargar(); }
+  constructor() {
+    const q = this.ruta_.snapshot.queryParamMap;
+    if (q.get('vista') === 'fichas' || !this.auth.gestion()) this.vista.set('fichas');
+    if (q.get('fecha')) this.fecha.set(q.get('fecha')!);
+    this.camion.set(q.get('camion'));
+    this.cargar().then(() => {
+      if (!this.camion()) this.camion.set(this.conMatricula()[0]?.id ?? null);
+      if (this.vista() === 'rutas') this.cargarRuta();
+    });
+  }
 
   async cargar() {
     try { this.vehiculos.set((await this.datos.obtener<Vehiculo[]>('/api/vehiculos', 'vehiculos')).datos); } catch { }

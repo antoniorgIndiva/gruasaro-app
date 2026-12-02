@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ArchivosService } from '../core/archivos.service';
+import { Recorrido, RecorridoComponent } from './recorrido.component';
 import { AuthService } from '../core/auth.service';
 import { MaestrosService } from '../core/maestros.service';
 import { Albaran, TIPOS_SERVICIO } from '../core/modelos';
@@ -9,6 +10,7 @@ import { eur, fechaLarga, rutaTxt, textoError } from '../core/util';
 
 @Component({
   selector: 'app-albaran-detalle',
+  imports: [RecorridoComponent],
   template: `
   <div class="hoja-fondo" (click)="fondo($event)">
     <div class="hoja">
@@ -38,7 +40,10 @@ import { eur, fechaLarga, rutaTxt, textoError } from '../core/util';
           <button class="btn primario" (click)="pdf()">PDF del albarán</button>
           <a class="btn" [href]="whatsapp()" target="_blank" rel="noopener">WhatsApp</a>
           @if (m.cliente(a().cliente_id)?.email) { <a class="btn" [href]="email()">Email</a> }
+          @if (a().vehiculo_id) { <button class="btn" (click)="verTrayecto()" [disabled]="cargandoRuta()">{{ cargandoRuta() ? 'Pidiendo a Cartrack…' : trayecto() ? 'Ocultar trayecto' : 'Trayecto real' }}</button> }
         </div>
+        @if (trayecto(); as r) { <h3>Trayecto real (Cartrack)</h3><app-recorrido [datos]="r" /> }
+        @if (errorRuta()) { <p class="error">{{ errorRuta() }}</p> }
         @if (auth.gestion() && !a().factura_id) {
           <div class="acciones"><button class="btn peligro" (click)="borrar()">{{ armado() ? 'Pulsa otra vez para borrar' : 'Borrar albarán' }}</button></div>
         }
@@ -52,6 +57,17 @@ export class AlbaranDetalleComponent implements OnInit, OnDestroy {
   auth = inject(AuthService);
   private arch = inject(ArchivosService);
   private http = inject(HttpClient);
+  trayecto = signal<Recorrido | null>(null);
+  cargandoRuta = signal(false);
+  errorRuta = signal('');
+
+  async verTrayecto() {
+    if (this.trayecto()) { this.trayecto.set(null); return; }
+    this.cargandoRuta.set(true); this.errorRuta.set('');
+    try { this.trayecto.set(await firstValueFrom(this.http.get<Recorrido>(`/api/cartrack/ruta-albaran/${this.a().id}`))); }
+    catch (e) { this.errorRuta.set(textoError(e)); }
+    finally { this.cargandoRuta.set(false); }
+  }
   a = input.required<Albaran>();
   cerrar = output<boolean>();
   tipos = TIPOS_SERVICIO; eur = eur; fechaLarga = fechaLarga; ruta = rutaTxt;

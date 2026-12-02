@@ -3,6 +3,8 @@ La clave de Cartrack vive solo en ese servicio; la app nunca la ve."""
 from __future__ import annotations
 
 import re
+import uuid
+from datetime import date, datetime, time, timedelta
 
 import httpx
 from fastapi import APIRouter, Depends
@@ -12,18 +14,18 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..db import get_db
 from ..deps import GESTION, con_rol, usuario_actual
-from ..models import Usuario, Vehiculo
+from ..models import Albaran, Cliente, Jornada, Porte, Usuario, Vehiculo
 
 router = APIRouter(prefix="/api/cartrack", tags=["cartrack"])
 norm = lambda m: re.sub(r"[^A-Z0-9]", "", (m or "").upper())
 
 
-def _consultar(ruta: str) -> list | dict | None:
+def _consultar(ruta: str, timeout: float = 5) -> list | dict | None:
     s = get_settings()
     if not s.cartrack_url:
         return None
     try:
-        r = httpx.get(s.cartrack_url + ruta, headers={"Authorization": f"Bearer {s.cartrack_token}"}, timeout=5)
+        r = httpx.get(s.cartrack_url + ruta, headers={"Authorization": f"Bearer {s.cartrack_token}"}, timeout=timeout)
         return r.json() if r.status_code == 200 else None
     except (httpx.HTTPError, ValueError):
         return None
@@ -37,7 +39,6 @@ def odometro(matricula: str | None) -> float | None:
 
 
 def _hoy() -> str:
-    from datetime import datetime
     return datetime.now(get_settings().zona).date().isoformat()
 
 
@@ -98,3 +99,80 @@ def importar(_: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_
     db.commit()
     f = lambda v: {"id": str(v.id), "nombre": v.nombre, "matricula": v.matricula}
     return {"creados": [f(v) for v in nuevos], "actualizados": [f(v) for v in actualizados]}
+
+
+# ---------- Recorridos ----------
+
+def _recorrido(matricula: str, desde: datetime, hasta: datetime) -> dict:
+    from fastapi import HTTPException
+    if not get_settings().cartrack_url:
+        raise HTTPException(503, "Cartrack no está conectado")
+    d = _consultar(f"/api/ruta?matricula={norm(matricula)}&desde={int(desde.timestamp())}&hasta={int(hasta.timestamp())}", timeout=40)
+    if not isinstance(d, dict):
+        raise HTTPException(502, "Cartrack no ha devuelto el recorrido. Prueba otra vez en un momento.")
+    return d
+
+
+@router.get("/ruta")
+def ruta_dia(vehiculo_id: uuid.UUID, fecha: date, _: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_db)):
+    """Recorrido completo de un camión en un día, con sus paradas, y lo que dice la app de ese día
+    (jornadas y albaranes) para poder cruzarlo."""
+    from fastapi import HTTPException
+    v = db.get(Vehiculo, vehiculo_id)
+    if not v or not v.matricula:
+        raise HTTPException(404, "Camión no encontrado o sin matrícula")
+    zona = get_settings().zona
+    ini = datetime.combine(fecha, time(0, 0), zona)
+    fin = min(ini + timedelta(days=1) - timedelta(seconds=1), datetime.now(zona))
+    if fin <= ini:
+        raise HTTPException(422, "Ese día todavía no ha empezado")
+    r = _recorrido(v.matricula, ini, fin)
+    jornadas = db.scalars(select(Jornada).where(Jornada.vehiculo_id == v.id, Jornada.fecha == fecha).order_by(Jornada.inicio)).all()
+    albs = db.scalars(select(Albaran).where(Albaran.vehiculo_id == v.id, Albaran.fecha == fecha).order_by(Albaran.creado_en)).all()
+    nombres = {u.id: u.nombre for u in db.scalars(select(Usuario)).all()}
+    clientes = {c.id: c.nombre for c in db.scalars(select(Cliente)).all()}
+    r["jornadas"] = [{"conductor": nombres.get(j.usuario_id), "inicio": j.inicio.isoformat(), "fin": j.fin.isoformat() if j.fin else None,
+                      "km_inicio": j.km_inicio, "km_fin": j.km_fin} for j in jornadas]
+    r["albaranes"] = [{"id": str(a.id), "numero": a.numero, "hora": a.hora, "ts": int(a.creado_en.timestamp()), "cliente": clientes.get(a.cliente_id),
+                       "conductor": nombres.get(a.conductor_id), "origen": a.origen, "destino": a.destino, "km": float(a.km or 0)} for a in albs]
+    # Cada albarán se asocia a la parada en la que se hizo (o la más cercana en el tiempo, hasta 30 min)
+    for p in r.get("paradas", []):
+        cerca = [a for a in r["albaranes"] if p["desde"] - 1800 <= a["ts"] <= p["hasta"] + 1800]
+        if cerca:
+            p["albaran"] = min(cerca, key=lambda a: 0 if p["desde"] <= a["ts"] <= p["hasta"] else min(abs(a["ts"] - p["desde"]), abs(a["ts"] - p["hasta"])))["numero"]
+    r["vehiculo"] = {"id": str(v.id), "nombre": v.nombre, "matricula": v.matricula}
+    r["fecha"] = fecha.isoformat()
+    return r
+
+
+@router.get("/ruta-albaran/{aid}")
+def ruta_albaran(aid: uuid.UUID, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    """Trayecto real de un porte: desde que empezó (o desde el albarán anterior del camión ese día,
+    o desde el inicio de la jornada) hasta que se firmó el albarán."""
+    from fastapi import HTTPException
+    from ..deps import es_gestion
+    a = db.get(Albaran, aid)
+    if not a or (a.conductor_id != u.id and not es_gestion(u)):
+        raise HTTPException(404, "Albarán no encontrado")
+    v = db.get(Vehiculo, a.vehiculo_id) if a.vehiculo_id else None
+    if not v or not v.matricula:
+        raise HTTPException(422, "El albarán no tiene camión con matrícula")
+    fin = a.creado_en + timedelta(minutes=5)
+    ini = None
+    origen_txt = None
+    if a.porte_id and (p := db.get(Porte, a.porte_id)) and p.inicio and p.inicio < a.creado_en:
+        ini, origen_txt = p.inicio, "desde que empezó el porte"
+    if ini is None:
+        prev = db.scalars(select(Albaran).where(Albaran.vehiculo_id == v.id, Albaran.fecha == a.fecha, Albaran.creado_en < a.creado_en)
+                          .order_by(Albaran.creado_en.desc())).first()
+        if prev:
+            ini, origen_txt = prev.creado_en, f"desde el albarán anterior (nº {prev.numero})"
+    if ini is None and a.jornada_id and (j := db.get(Jornada, a.jornada_id)) and j.inicio < a.creado_en:
+        ini, origen_txt = j.inicio, "desde el inicio de la jornada"
+    if ini is None:
+        ini, origen_txt = a.creado_en - timedelta(hours=3), "las 3 horas anteriores al albarán"
+    r = _recorrido(v.matricula, ini, fin)
+    r["tramo"] = origen_txt
+    r["km_declarados"] = float(a.km or 0)
+    r["albaran"] = {"numero": a.numero, "ts": int(a.creado_en.timestamp()), "origen": a.origen, "destino": a.destino}
+    return r

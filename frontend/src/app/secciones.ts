@@ -14,12 +14,12 @@ export function SECCIONES(u: Usuario | null): Seccion[] {
       { ruta: '/clientes', texto: 'Clientes', icono: 'clientes', desc: 'Datos, tarifas y lo que deben' },
       { ruta: '/fichajes', texto: 'Fichajes', icono: 'fichajes', desc: 'Registro de jornada del equipo' },
       { ruta: '/equipo', texto: 'Equipo', icono: 'equipo', desc: 'Usuarios y caducidades' },
-      { ruta: '/flota', texto: 'Flota', icono: 'flota', desc: 'Camiones, ITV, seguro y tacógrafo' },
+      { ruta: '/camiones', texto: 'Camiones', icono: 'flota', desc: 'Recorridos, ITV, seguro y tacógrafo' },
       { ruta: '/ajustes', texto: 'Ajustes', icono: 'ajustes', desc: 'Datos de empresa y logo' });
   } else {
     if (conduce(u)) l.push({ ruta: '/portes', texto: 'Portes', icono: 'servicios', desc: 'Mis portes y albaranes' });
     l.push({ ruta: '/fichajes', texto: 'Fichajes', icono: 'fichajes', desc: 'Mi registro de jornada' },
-      { ruta: '/flota', texto: 'Flota', icono: 'flota', desc: 'Camiones' });
+      { ruta: '/camiones', texto: 'Camiones', icono: 'flota', desc: 'Camiones y documentación' });
   }
   void esEncargado;
   return l;

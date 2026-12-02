@@ -4,14 +4,17 @@ from __future__ import annotations
 import asyncio
 import hmac
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from .cartrack import CartrackClient, CartrackError, norm_plate, normalize_vehicle
+from .ruta import CacheRutas, paradas, puntos, resumen, simplificar
 from .config import Settings, get_settings
 from .db import DB
 from .sync import Syncer
@@ -78,6 +81,32 @@ def build_app(s: Settings | None = None, *, transport=None, start_sync: bool = T
         except CartrackError as exc:
             raise HTTPException(502, f"Cartrack no responde: {exc}")
         return [v for v in (normalize_vehicle(r) for r in rows) if v]
+
+    cache_rutas = CacheRutas()
+
+    @app.get("/api/ruta", dependencies=[Depends(auth)])
+    async def ruta(matricula: str, desde: int, hasta: int):
+        """Recorrido de un camión entre dos instantes (epoch en segundos, máximo 2 días)."""
+        syncer = getattr(app.state, "syncer", None)
+        if not syncer:
+            raise HTTPException(503, "Cartrack sin configurar")
+        if hasta <= desde or hasta - desde > 2 * 86400:
+            raise HTTPException(422, "Intervalo no válido (máximo 2 días)")
+        mat = norm_plate(matricula)
+        clave = f"{mat}:{desde}:{hasta}"
+        if (c := cache_rutas.leer(clave)) is not None:
+            return c
+        zona = ZoneInfo(os.environ.get("CARTRACK_ZONA", "Europe/Madrid"))   # Cartrack interpreta las horas en la zona de la cuenta
+        fmt = lambda t: datetime.fromtimestamp(t, zona).strftime("%Y-%m-%d %H:%M:%S")
+        try:
+            eventos = await syncer.client.get_all(f"/vehicles/{mat}/events", {"start_timestamp": fmt(desde), "end_timestamp": fmt(hasta), "limit": 1000}, max_pages=12)
+        except CartrackError as exc:
+            raise HTTPException(502, f"Cartrack no responde: {exc}")
+        pts = puntos(eventos, s.odometer_unit)
+        out = {"matricula": mat, "resumen": resumen(pts), "paradas": paradas(pts),
+               "puntos": [[p["t"], p["lat"], p["lon"], p["v"]] for p in simplificar(pts)]}
+        cache_rutas.guardar(clave, out, hasta)
+        return out
 
     @app.get("/api/vehiculos/{matricula}", dependencies=[Depends(auth)])
     def vehiculo(matricula: str):
