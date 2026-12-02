@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IconoComponent } from './comun/icono.component';
 import { AuthService } from './core/auth.service';
@@ -11,7 +11,9 @@ import { SECCIONES } from './secciones';
   template: `
   <!-- Escritorio: barra lateral fija -->
   <aside class="lateral" aria-label="Menú principal">
-    <a routerLink="/" class="lat-marca">Grúas Aro<small>Transportes de maquinaria</small></a>
+    @if (conLogo()) {
+      <a routerLink="/" class="lat-logo" aria-label="Grúas Aro, inicio"><img src="/api/empresa/logo" alt="Grúas Aro" (error)="conLogo.set(false)"></a>
+    } @else { <a routerLink="/" class="lat-marca">Grúas Aro<small>Transportes de maquinaria</small></a> }
     <nav class="lat-nav">
       @for (s of secciones(); track s.ruta) {
         <a [routerLink]="s.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: s.ruta === '/' }">
@@ -66,6 +68,7 @@ import { SECCIONES } from './secciones';
 export class ShellComponent {
   auth = inject(AuthService);
   sincro = inject(SincroService);
+  conLogo = signal(true);
 
   secciones = computed(() => SECCIONES(this.auth.usuario()));
   principales = computed(() => this.secciones().length > 5 ? this.secciones().slice(0, 4) : this.secciones());

@@ -9,7 +9,9 @@ import { textoError } from '../core/util';
   imports: [FormsModule],
   template: `
   <div class="acceso">
-    <div class="acceso-marca">GRÚAS ARO<small>Transportes de maquinaria</small></div>
+    @if (conLogo()) {
+      <div class="acceso-logo"><img src="/api/empresa/logo" alt="Grúas Aro" (error)="conLogo.set(false)"><small>Transportes de maquinaria</small></div>
+    } @else { <div class="acceso-marca">GRÚAS ARO<small>Transportes de maquinaria</small></div> }
     <form class="tarjeta" (ngSubmit)="entrar()">
       <h1>Entrar</h1>
       <label class="campo"><span>Usuario</span>
@@ -27,6 +29,7 @@ export class EntrarComponent {
   private router = inject(Router);
   usuario = ''; password = '';
   error = signal(''); cargando = signal(false);
+  conLogo = signal(true);
 
   async entrar() {
     this.error.set(''); this.cargando.set(true);

@@ -331,3 +331,10 @@ select.chip { padding: 6px 10px; }
 /* Evita las finas líneas entre teselas en pantallas de alta densidad */
 .leaflet-tile-container img.leaflet-tile { width: 256.5px !important; height: 256.5px !important; }
 .camion-ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
+
+/* Logo de la empresa */
+.lat-logo { display: block; background: #fff; border-radius: 12px; padding: 10px 12px; margin: 0 2px 16px; }
+.lat-logo img { display: block; width: 100%; height: auto; max-height: 76px; object-fit: contain; }
+.acceso-logo { text-align: center; margin-bottom: 18px; }
+.acceso-logo img { width: min(260px, 70vw); height: auto; display: block; margin: 0 auto 6px; }
+.acceso-logo small { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--apagado); }
