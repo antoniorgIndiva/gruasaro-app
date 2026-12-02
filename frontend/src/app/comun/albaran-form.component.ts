@@ -40,14 +40,16 @@ import { FirmaComponent } from './firma.component';
           <small>Vacío: según la tarifa del cliente.</small></label>
         <label class="campo"><span>Hora</span><input name="hora" type="time" [(ngModel)]="f.hora"></label>
       </div>
-      @if (auth.gestion() && !jornada()) {
+      @if (!jornada()) {
         <div class="dos">
-          <label class="campo"><span>Conductor</span><select name="cond" [(ngModel)]="f.conductor_id">
-            @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select></label>
+          @if (auth.gestion()) {
+            <label class="campo"><span>Conductor</span><select name="cond" [(ngModel)]="f.conductor_id">
+              @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select></label>
+          }
           <label class="campo"><span>Camión</span><select name="veh" [(ngModel)]="f.vehiculo_id"><option value="">Sin indicar</option>
             @for (v of m.vehiculosActivos(); track v.id) { <option [value]="v.id">{{ v.nombre }}</option> }</select></label>
         </div>
-        <label class="campo"><span>Fecha</span><input name="fecha" type="date" [(ngModel)]="f.fecha"></label>
+        @if (auth.gestion()) { <label class="campo"><span>Fecha</span><input name="fecha" type="date" [(ngModel)]="f.fecha"></label> }
       }
       <div class="campo"><span>Fotos de la máquina</span>
         <label class="btn" style="display:inline-flex;align-items:center">Hacer o añadir fotos

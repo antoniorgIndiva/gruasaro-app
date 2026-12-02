@@ -192,7 +192,8 @@ interface FichaEquipo {
         <div class="lista">@for (a of misAlbaranes(); track a.id) {
           <button class="item" (click)="detalle.set(a)">
             <div class="crece"><div class="t">{{ ruta(a) }}</div><div class="s">{{ tipos[a.tipo] }} de {{ a.maquina || 'maquinaria' }}, {{ m.nombreCliente(a.cliente_id) }}</div></div>
-            <span class="pill" [class.aviso-p]="a.pendiente || !a.con_firma">{{ a.pendiente ? 'Sin enviar' : a.con_firma ? 'Firmado' : 'Sin firma' }}</span>
+            <div class="columna"><b class="importe">{{ eur(a.importe) }}</b>
+              @if (a.pendiente || !a.con_firma) { <span class="pill aviso-p">{{ a.pendiente ? 'Sin enviar' : 'Sin firma' }}</span> }</div>
           </button> }</div>
       } @else { <p class="nota">{{ t.jornada() ? 'Cuando termines una carga o descarga, regístrala con fotos y la firma del receptor.' : 'Empieza la jornada para hacer albaranes.' }}</p> }
     }

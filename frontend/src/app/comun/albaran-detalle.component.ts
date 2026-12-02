@@ -18,7 +18,9 @@ import { eur, fechaLarga, rutaTxt, textoError } from '../core/util';
       @if (a().pendiente) { <div class="aviso">Guardado en el móvil. Se enviará al servidor en cuanto haya cobertura.</div> }
       <div class="tarjeta">
         <div class="fila entre"><b>{{ tipos[a().tipo] }}, {{ fechaLarga(a().fecha) }}{{ a().hora ? ', ' + a().hora : '' }}</b>
-          <span class="pill" [class.ok]="a().factura_id" [class.aviso-p]="!a().con_firma && !a().factura_id">{{ a().factura_id ? 'Facturado' : a().con_firma ? 'Por facturar' : 'Sin firma' }}</span></div>
+          @if (auth.gestion()) {
+            <span class="pill" [class.ok]="a().factura_id" [class.aviso-p]="!a().con_firma && !a().factura_id">{{ a().factura_id ? 'Facturado' : a().con_firma ? 'Por facturar' : 'Sin firma' }}</span>
+          } @else if (!a().con_firma) { <span class="pill aviso-p">Sin firma</span> }</div>
         <dl class="kv">
           <dt>Cliente</dt><dd>{{ m.nombreCliente(a().cliente_id) }}</dd>
           <dt>Máquina</dt><dd>{{ a().maquina || '—' }}</dd>

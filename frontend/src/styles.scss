@@ -444,3 +444,4 @@ select.chip { padding: 6px 10px; }
 .chip.activo { background: var(--acento); color: #fff; border-color: var(--acento); }
 .mp-corta span { width: 12px; height: 12px; padding: 0; border-width: 3px; }
 .prox-dia { font-weight: 700; font-size: .88rem; color: var(--apagado); margin: 12px 0 6px; }
+.fotos .ticket-img { width: 100%; max-width: 360px; height: auto; max-height: 420px; object-fit: contain; background: #fff; }

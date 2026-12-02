@@ -17,7 +17,7 @@ type Filtro = 'todos' | 'porfacturar' | 'sinfirma' | 'facturados';
   imports: [FormsModule, AlbaranFormComponent, AlbaranDetalleComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">{{ auth.gestion() ? 'Portes' : 'Mis portes' }}</h1>
-    @if (auth.gestion()) { <button class="btn primario" (click)="nuevo.set(true)">Añadir</button> }</div>
+    <button class="btn primario" (click)="nuevo.set(true)">{{ auth.gestion() ? 'Añadir' : 'Nuevo porte' }}</button></div>
   <div class="fila envuelve">
     <input type="month" class="chip" [ngModel]="mes()" (ngModelChange)="cambiarMes($event)" aria-label="Mes">
     @if (auth.gestion()) {
@@ -25,7 +25,7 @@ type Filtro = 'todos' | 'porfacturar' | 'sinfirma' | 'facturados';
         @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select>
     }
   </div>
-  <div class="chips">@for (c of filtros; track c[0]) { <button class="chip" [attr.aria-pressed]="filtro() === c[0]" (click)="filtro.set(c[0])">{{ c[1] }}</button> }</div>
+  <div class="chips">@for (c of filtrosVisibles(); track c[0]) { <button class="chip" [attr.aria-pressed]="filtro() === c[0]" (click)="filtro.set(c[0])">{{ c[1] }}</button> }</div>
   @if (auth.gestion() && visibles().length) { <p class="nota">{{ visibles().length }} {{ visibles().length === 1 ? 'porte' : 'portes' }}, {{ eur(total()) }}</p> }
   <div class="lista">
     @for (a of visibles(); track a.id) {
@@ -33,8 +33,12 @@ type Filtro = 'todos' | 'porfacturar' | 'sinfirma' | 'facturados';
         <div class="crece"><div class="t">{{ ruta(a) }}</div>
           <div class="s">{{ tipos[a.tipo] }} de {{ a.maquina || 'maquinaria' }}, {{ m.nombreCliente(a.cliente_id) }}</div>
           <div class="s">{{ fechaCorta(a.fecha) }}{{ auth.gestion() ? ', ' + m.nombreUsuario(a.conductor_id) : '' }}{{ a.numero ? ', nº ' + a.numero : '' }}</div></div>
-        <div class="columna">@if (auth.gestion()) { <b class="importe">{{ eur(a.importe) }}</b> }
-          <span class="pill" [class.ok]="a.factura_id" [class.aviso-p]="a.pendiente || (!a.con_firma && !a.factura_id)">{{ a.pendiente ? 'Sin enviar' : a.factura_id ? 'Facturado' : a.con_firma ? 'Por facturar' : 'Sin firma' }}</span></div>
+        <div class="columna"><b class="importe">{{ eur(a.importe) }}</b>
+          @if (auth.gestion()) {
+            <span class="pill" [class.ok]="a.factura_id" [class.aviso-p]="a.pendiente || (!a.con_firma && !a.factura_id)">{{ a.pendiente ? 'Sin enviar' : a.factura_id ? 'Facturado' : a.con_firma ? 'Por facturar' : 'Sin firma' }}</span>
+          } @else if (a.pendiente || !a.con_firma) {
+            <span class="pill aviso-p">{{ a.pendiente ? 'Sin enviar' : 'Sin firma' }}</span>
+          }</div>
       </button>
     } @empty { <p class="nota" style="padding:14px">No hay portes con este filtro.</p> }
   </div>
@@ -46,6 +50,8 @@ export class ServiciosComponent {
   private srv = inject(ServiciosService); private sincro = inject(SincroService); private sub: Subscription;
   eur = eur; ruta = rutaTxt; fechaCorta = fechaCorta; tipos = TIPOS_SERVICIO;
   filtros: [Filtro, string][] = [['todos', 'Todos'], ['porfacturar', 'Por facturar'], ['sinfirma', 'Sin firma'], ['facturados', 'Facturados']];
+  /** El conductor no ve nada de facturación: solo «Todos» y «Sin firma». */
+  filtrosVisibles = () => this.auth.gestion() ? this.filtros : this.filtros.filter(f => f[0] === 'todos' || f[0] === 'sinfirma');
   mes = signal(mesLocal()); filtro = signal<Filtro>('todos'); conductor = signal('');
   lista = signal<Albaran[]>([]); nuevo = signal(false); detalle = signal<Albaran | null>(null);
   visibles = computed(() => this.lista().filter(a => (!this.conductor() || a.conductor_id === this.conductor()) && ({

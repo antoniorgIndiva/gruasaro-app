@@ -40,10 +40,12 @@ def concepto(a: Albaran) -> str:
     return t
 
 
-def _out(a: Albaran) -> AlbaranOut:
+def _out(a: Albaran, u: Usuario | None = None) -> AlbaranOut:
     d = {k: getattr(a, k) for k in AlbaranOut.model_fields if hasattr(a, k)}
     d["con_firma"] = bool(a.firma)
     d["num_fotos"] = len(a.fotos or [])
+    if u is not None and not es_gestion(u):
+        d["factura_id"] = None          # el conductor no ve nada de facturación
     return AlbaranOut(**d)
 
 
@@ -57,7 +59,7 @@ def _visible(a: Albaran | None, u: Usuario) -> Albaran:
 def crear(d: AlbaranIn, response: Response, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     existente = db.get(Albaran, d.id)
     if existente:                                    # reenvío desde la cola sin conexión
-        return _out(_visible(existente, u))
+        return _out(_visible(existente, u), u)
     cliente = db.get(Cliente, d.cliente_id)
     if not cliente:
         raise HTTPException(422, "Cliente no válido")
@@ -102,18 +104,18 @@ def listar(desde: date | None = None, hasta: date | None = None, cliente_id: uui
         q = q.where(Albaran.fecha <= hasta)
     if cliente_id:
         q = q.where(Albaran.cliente_id == cliente_id)
-    if sin_facturar:
+    if sin_facturar and es_gestion(u):
         q = q.where(Albaran.factura_id.is_(None))
     if not es_gestion(u):
         q = q.where(Albaran.conductor_id == u.id)
     if not (desde or sin_facturar):
         q = q.where(Albaran.fecha >= date.today() - timedelta(days=92))
-    return [_out(a) for a in db.scalars(q.order_by(Albaran.fecha.desc(), Albaran.numero.desc()).limit(2000)).all()]
+    return [_out(a, u) for a in db.scalars(q.order_by(Albaran.fecha.desc(), Albaran.numero.desc()).limit(2000)).all()]
 
 
 @router.get("/{aid}", response_model=AlbaranOut)
 def ver(aid: uuid.UUID, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
-    return _out(_visible(db.get(Albaran, aid), u))
+    return _out(_visible(db.get(Albaran, aid), u), u)
 
 
 @router.get("/{aid}/firma")

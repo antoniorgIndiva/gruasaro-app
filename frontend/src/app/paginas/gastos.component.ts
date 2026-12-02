@@ -11,6 +11,11 @@ import { AuthService } from '../core/auth.service';
 import { TrabajoService } from '../core/trabajo.service';
 import { comprimirImagen, diaLocal, eur, fechaCorta, mesLocal, textoError, uuid } from '../core/util';
 
+/** Gasolinera habitual de la empresa. */
+const PROVEEDOR_GASOIL = 'Inpealsa';
+/** Sin preguntar el IVA: se aplica el habitual de cada tipo de gasto (lo revisa la gestoría con la foto del ticket). */
+const IVA_TIPO: Record<string, number> = { Seguro: 0, 'Impuestos y tasas': 0, Dietas: 10 };
+
 interface FormGasto { id?: string; fecha: string; categoria: string; total: number | null; iva_pct: number; vehiculo_id: string; conductor_id: string;
   proveedor: string; num_factura: string; pago: string; notas: string; foto: string | null; }
 
@@ -30,7 +35,6 @@ interface FormGasto { id?: string; fecha: string; categoria: string; total: numb
   <div class="kpis">
     <div class="kpi lead"><b>{{ eur(total()) }}</b><span>{{ gestion ? 'gastado' : 'apuntado' }} en {{ gastos().length }} apuntes</span></div>
     @if (gestion) {
-      <div class="kpi"><b>{{ eur(ivaSop()) }}</b><span>IVA soportado</span></div>
       <div class="kpi"><b>{{ porTipo().length ? porTipo()[0][0] : '—' }}</b><span>mayor partida</span></div>
     }
   </div>
@@ -54,6 +58,7 @@ interface FormGasto { id?: string; fecha: string; categoria: string; total: numb
       <button class="item" (click)="gestion && g.origen === 'oficina' && abrir(g)" [disabled]="g.origen === 'jornada' || !gestion">
         <div class="crece"><div class="t">{{ g.categoria }}{{ g.proveedor ? ', ' + g.proveedor : '' }}</div>
           <div class="s">{{ fechaCorta(g.fecha) }}{{ g.vehiculo_id ? ', ' + m.nombreVehiculo(g.vehiculo_id) : '' }}{{ g.origen === 'jornada' ? ', de la jornada de ' + m.nombreUsuario(g.conductor_id) : g.num_factura ? ', factura ' + g.num_factura : '' }}</div></div>
+        @if (g.con_foto) { <span class="pill">Foto</span> }
         <b class="importe">{{ eur(g.total) }}</b></button> }</div>
   } @else { <div class="vacio"><h2>Sin gastos este mes</h2><p class="nota">El gasoil y los peajes que apuntan los conductores al cerrar la jornada también salen aquí.</p></div> }
 
@@ -65,17 +70,13 @@ interface FormGasto { id?: string; fecha: string; categoria: string; total: numb
           <label class="btn">{{ f.foto ? 'Cambiar foto' : 'Hacer o añadir foto' }}<input type="file" accept="image/*" capture="environment" class="oculto" (change)="foto($event)"></label>
           @if (f.foto) { <button type="button" class="btn" (click)="leerTicket()" [disabled]="leyendo()">{{ leyendo() ? 'Leyendo…' : 'Rellenar con la foto' }}</button> }
         </div>
-        @if (f.foto) { <div class="fotos"><img [src]="f.foto" alt="Ticket"></div> }
+        @if (f.foto) { <div class="fotos"><a [href]="f.foto" target="_blank" title="Ver en grande"><img [src]="f.foto" alt="Ticket" class="ticket-img"></a></div> }
       </div>
       <div class="dos">
         <label class="campo"><span>Fecha</span><input name="f" type="date" [(ngModel)]="f.fecha" required></label>
-        <label class="campo"><span>Tipo</span><select name="c" [(ngModel)]="f.categoria">@for (c of categorias; track c) { <option [value]="c">{{ c }}</option> }</select></label>
+        <label class="campo"><span>Tipo</span><select name="c" [(ngModel)]="f.categoria" (ngModelChange)="cambiaTipo(f, $event)">@for (c of categorias; track c) { <option [value]="c">{{ c }}</option> }</select></label>
       </div>
-      <div class="dos">
-        <label class="campo"><span>Total con IVA (€)</span><input name="t" type="number" step="0.01" min="0" [(ngModel)]="f.total" required></label>
-        <label class="campo"><span>IVA (%)</span><input name="i" type="number" step="0.01" min="0" [(ngModel)]="f.iva_pct"></label>
-      </div>
-      @if (f.total) { <p class="nota">Base {{ eur(f.total / (1 + f.iva_pct / 100)) }} más IVA {{ eur(f.total - f.total / (1 + f.iva_pct / 100)) }}</p> }
+      <label class="campo"><span>Total (€)</span><input name="t" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="f.total" required></label>
       <div class="dos">
         <label class="campo"><span>Camión</span><select name="v" [(ngModel)]="f.vehiculo_id"><option value="">Ninguno</option>
           @for (v of m.vehiculosActivos(); track v.id) { <option [value]="v.id">{{ v.nombre }}</option> }</select></label>
@@ -85,10 +86,11 @@ interface FormGasto { id?: string; fecha: string; categoria: string; total: numb
         }
       </div>
       <div class="dos">
-        <label class="campo"><span>Proveedor</span><input name="p" [(ngModel)]="f.proveedor"></label>
+        <label class="campo"><span>Proveedor</span><input name="p" [(ngModel)]="f.proveedor" list="proveedores-gasto">
+          <datalist id="proveedores-gasto">@for (p of proveedoresUsados(); track p) { <option [value]="p"></option> }</datalist></label>
         <label class="campo"><span>Nº de factura</span><input name="n" [(ngModel)]="f.num_factura"></label>
       </div>
-      <label class="campo"><span>Forma de pago</span><select name="pg" [(ngModel)]="f.pago">@for (p of pagos; track p) { <option [value]="p">{{ p }}</option> }</select></label>
+      <p class="nota">Basta con indicar el camión o el chófer; no hace falta rellenar los dos.</p>
       <label class="campo"><span>Notas</span><textarea name="no" [(ngModel)]="f.notas"></textarea></label>
       @if (error()) { <p class="error">{{ error() }}</p> }
       <button class="btn primario bloque">Guardar gasto</button>
@@ -107,6 +109,14 @@ export class GastosComponent {
   total = computed(() => this.gastos().reduce((s, g) => s + +g.total, 0));
   ivaSop = computed(() => this.gastos().reduce((s, g) => s + (+g.total - +g.total / (1 + +g.iva_pct / 100)), 0));
   private agrupar = (k: (g: Gasto) => string) => { const m = new Map<string, number>(); for (const g of this.gastos()) m.set(k(g), (m.get(k(g)) ?? 0) + +g.total); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  /** Proveedores ya usados, para elegirlos sin escribir. */
+  proveedoresUsados = computed(() => [...new Set([PROVEEDOR_GASOIL, ...this.gastos().map(g => g.proveedor).filter((p): p is string => !!p)])]);
+  cambiaTipo(f: FormGasto, tipo: string) {
+    // El gasoil siempre se echa en el mismo sitio: se rellena solo (se puede cambiar)
+    if (tipo === 'Gasoil' && !f.proveedor) f.proveedor = PROVEEDOR_GASOIL;
+    else if (tipo !== 'Gasoil' && f.proveedor === PROVEEDOR_GASOIL) f.proveedor = '';
+    this.form.set({ ...f, categoria: tipo });
+  }
   porTipo = computed(() => this.agrupar(g => g.categoria));
   porCamion = computed(() => this.agrupar(g => g.vehiculo_id ? this.m.nombreVehiculo(g.vehiculo_id) : 'Sin camión'));
 
@@ -122,7 +132,8 @@ export class GastosComponent {
     this.form.set({ id: g?.id, fecha: g?.fecha ?? diaLocal(), categoria: g?.categoria ?? 'Gasoil', total: g ? +g.total : null, iva_pct: g ? +g.iva_pct : 21,
       vehiculo_id: g?.vehiculo_id ?? (this.gestion ? '' : this.t.jornada()?.vehiculo_id ?? this.auth.usuario()?.vehiculo_id ?? ''),
       conductor_id: g?.conductor_id ?? '', proveedor: g?.proveedor ?? '', num_factura: g?.num_factura ?? '',
-      pago: g?.pago ?? 'Tarjeta', notas: g?.notas ?? '', foto: null });
+      pago: g?.pago ?? '', notas: g?.notas ?? '', foto: null });
+    if (!g) this.cambiaTipo(this.form()!, 'Gasoil');
     if (g?.con_foto) { const u = await this.arch.blob(`/api/gastos/${g.id}/foto`).then(b => new Promise<string>(r => { const fr = new FileReader(); fr.onload = () => r(fr.result as string); fr.readAsDataURL(b); })).catch(() => null); this.form.update(f => f && { ...f, foto: u, fotoExistente: true } as any); }
   }
   async foto(ev: Event) {
@@ -141,8 +152,8 @@ export class GastosComponent {
     const f = this.form()! as FormGasto & { fotoExistente?: boolean }; this.error.set('');
     if (!f.total) { this.error.set('Indica el importe'); return; }
     const v = (s: string) => s.trim() || null;
-    const body = { id: f.id ?? uuid(), fecha: f.fecha, categoria: f.categoria, total: +f.total, iva_pct: +f.iva_pct, vehiculo_id: f.vehiculo_id || null,
-      conductor_id: f.conductor_id || null, proveedor: v(f.proveedor), num_factura: v(f.num_factura), pago: f.pago, notas: v(f.notas),
+    const body = { id: f.id ?? uuid(), fecha: f.fecha, categoria: f.categoria, total: +f.total, iva_pct: IVA_TIPO[f.categoria] ?? 21, vehiculo_id: f.vehiculo_id || null,
+      conductor_id: f.conductor_id || null, proveedor: v(f.proveedor), num_factura: v(f.num_factura), pago: f.pago || null, notas: v(f.notas),
       foto: f.fotoExistente ? null : f.foto };
     try {
       if (f.id) await firstValueFrom(this.http.put(`/api/gastos/${f.id}`, body));
