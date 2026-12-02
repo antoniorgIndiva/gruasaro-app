@@ -267,6 +267,7 @@ class EmpresaIO(Base_):
     email: str | None = Field(None, max_length=160)
     iva_pct: float = Field(21, ge=0, le=100)
     retencion_pct: float = Field(0, ge=0, le=100)
+    fichajes_activo: bool = False
 
 
 class EmpresaOut(EmpresaIO):

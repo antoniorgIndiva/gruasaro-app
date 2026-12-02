@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IconoComponent } from './comun/icono.component';
 import { AuthService } from './core/auth.service';
 import { SincroService } from './core/sincro.service';
+import { MaestrosService } from './core/maestros.service';
 import { SECCIONES } from './secciones';
 
 @Component({
@@ -70,7 +71,8 @@ export class ShellComponent {
   sincro = inject(SincroService);
   conLogo = signal(true);
 
-  secciones = computed(() => SECCIONES(this.auth.usuario()));
+  private m = inject(MaestrosService);
+  secciones = computed(() => SECCIONES(this.auth.usuario(), this.m.fichajes()));
   principales = computed(() => this.secciones().length > 5 ? this.secciones().slice(0, 4) : this.secciones());
   iniciales = computed(() => (this.auth.usuario()?.nombre ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase());
   rolTexto = computed(() => {
@@ -79,7 +81,7 @@ export class ShellComponent {
   });
 
   constructor() {
-    this.auth.refrescar().then(() => this.sincro.refrescar());
+    this.auth.refrescar().then(() => { this.sincro.refrescar(); this.m.cargar(); });
   }
 
   salir() {

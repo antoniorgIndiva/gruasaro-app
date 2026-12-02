@@ -3,7 +3,7 @@ import { Usuario, conduce, esEncargado, esGestion } from './core/modelos';
 export interface Seccion { ruta: string; texto: string; icono: string; desc: string; }
 
 /** Secciones visibles según el rol. Las cuatro primeras van en la barra inferior del móvil; el resto en «Más». */
-export function SECCIONES(u: Usuario | null): Seccion[] {
+export function SECCIONES(u: Usuario | null, fichajes = false): Seccion[] {
   const l: Seccion[] = [{ ruta: '/', texto: 'Hoy', icono: 'hoy', desc: 'Jornada, portes y equipo' }];
   if (esGestion(u)) {
     l.push({ ruta: '/agenda', texto: 'Agenda', icono: 'agenda', desc: 'Portes asignados y DeCA' },
@@ -12,14 +12,15 @@ export function SECCIONES(u: Usuario | null): Seccion[] {
       { ruta: '/facturas', texto: 'Facturas', icono: 'facturas', desc: 'Emisión, cobros y reclamaciones' },
       { ruta: '/gastos', texto: 'Gastos', icono: 'gastos', desc: 'Taller, gasoil, seguros…' },
       { ruta: '/clientes', texto: 'Clientes', icono: 'clientes', desc: 'Datos, tarifas y lo que deben' },
-      { ruta: '/fichajes', texto: 'Fichajes', icono: 'fichajes', desc: 'Registro de jornada del equipo' },
       { ruta: '/equipo', texto: 'Equipo', icono: 'equipo', desc: 'Usuarios y caducidades' },
       { ruta: '/camiones', texto: 'Camiones', icono: 'flota', desc: 'Recorridos, ITV, seguro y tacógrafo' },
       { ruta: '/ajustes', texto: 'Ajustes', icono: 'ajustes', desc: 'Datos de empresa y logo' });
+    if (fichajes) l.splice(l.length - 3, 0, { ruta: '/fichajes', texto: 'Fichajes', icono: 'fichajes', desc: 'Registro de jornada del equipo' });
   } else {
-    if (conduce(u)) l.push({ ruta: '/portes', texto: 'Portes', icono: 'servicios', desc: 'Mis portes y albaranes' });
-    l.push({ ruta: '/fichajes', texto: 'Fichajes', icono: 'fichajes', desc: 'Mi registro de jornada' },
-      { ruta: '/camiones', texto: 'Camiones', icono: 'flota', desc: 'Camiones y documentación' });
+    if (conduce(u)) l.push({ ruta: '/portes', texto: 'Portes', icono: 'servicios', desc: 'Mis portes y albaranes' },
+      { ruta: '/gastos', texto: 'Gastos', icono: 'gastos', desc: 'Tickets de gasoil, peajes, dietas…' });
+    if (fichajes) l.push({ ruta: '/fichajes', texto: 'Fichajes', icono: 'fichajes', desc: 'Mi registro de jornada' });
+    l.push({ ruta: '/camiones', texto: 'Camiones', icono: 'flota', desc: 'Camiones y documentación' });
   }
   void esEncargado;
   return l;

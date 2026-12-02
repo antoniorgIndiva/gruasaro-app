@@ -19,6 +19,8 @@ export class MaestrosService {
 
   readonly clientesActivos = computed(() => this.clientes().filter(c => c.activo).sort((a, b) => a.nombre.localeCompare(b.nombre)));
   readonly vehiculosActivos = computed(() => this.vehiculos().filter(v => v.activo));
+  /** Registro de jornada (fichajes) encendido en la empresa. Apagado de momento. */
+  readonly fichajes = computed(() => !!this.empresa()?.fichajes_activo);
   readonly conductores = computed(() => this.usuarios().filter(u => u.activo && u.roles.includes('conductor')));
 
   async cargar() {

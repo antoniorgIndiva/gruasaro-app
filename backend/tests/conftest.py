@@ -34,6 +34,9 @@ def base_de_datos():
         c.execute(text(f'CREATE DATABASE "{NOMBRE}"'))
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=RAIZ, check=True,
                    env={**os.environ, "DATABASE_URL": URL})
+    # En los tests, el registro de jornada está encendido (en la empresa viene apagado por defecto)
+    with create_engine(URL.replace("postgresql+psycopg", "postgresql+psycopg")).begin() as c:
+        c.execute(text("UPDATE empresa SET fichajes_activo = true"))
     yield
     from app import db as appdb
     if appdb._engine is not None:

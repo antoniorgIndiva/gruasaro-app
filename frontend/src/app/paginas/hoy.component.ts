@@ -14,7 +14,7 @@ import { Albaran, CamionCartrack, EstadoServidor, Jornada, Porte, TIPOS_SERVICIO
 import { ServiciosService } from '../core/servicios.service';
 import { SincroService } from '../core/sincro.service';
 import { TrabajoService, UltimoKm } from '../core/trabajo.service';
-import { diaLocal, eur, fechaCorta, fechaLarga, hhmm, minutos, rutaTxt, textoError } from '../core/util';
+import { diaLocal, eur, fechaCorta, fechaLarga, hhmm, minutos, rutaTxt, sumarDias, textoError } from '../core/util';
 
 interface FichaEquipo {
   u: Usuario; estado: string; etiqueta: string; texto: string; jornada: Jornada | null;
@@ -40,7 +40,8 @@ interface FichaEquipo {
       <div class="kpi lead"><b>{{ kpiCamiones().valor }}</b><span>{{ kpiCamiones().texto }}</span></div>
       <div class="kpi"><b>{{ hechos(portesHoy()) }} de {{ portesActivos().length }}</b><span>portes hechos hoy{{ enCurso().length ? ', ' + enCurso().length + ' en curso' : '' }}{{ sinDeca() ? ', ' + sinDeca() + ' sin DeCA' : '' }}</span></div>
       <div class="kpi"><b>{{ eur(suma(albaranesHoy())) }}</b><span>en {{ albaranesHoy().length }} {{ albaranesHoy().length === 1 ? 'porte hecho' : 'portes hechos' }} hoy{{ sinFirma() ? ', ' + sinFirma() + ' sin firma' : '' }}</span></div>
-      <div class="kpi"><b>{{ trabajando() }} de {{ plantilla() }}</b><span>personas trabajando ahora</span></div>
+      @if (m.fichajes()) { <div class="kpi"><b>{{ trabajando() }} de {{ plantilla() }}</b><span>personas trabajando ahora</span></div> }
+      @else { <div class="kpi"><b>{{ enJornada() }} de {{ plantilla() }}</b><span>conductores con la jornada empezada</span></div> }
     </div>
   }
 
@@ -109,6 +110,7 @@ interface FichaEquipo {
     @if (auth.gestion()) { <h3 class="lat-tit">Mi jornada</h3> }
     @if (misAvisos().length) { <div class="aviso">{{ misAvisos() }}</div> }
 
+    @if (m.fichajes()) {
     <section class="tarjeta">
       <div class="fila entre">
         <div><div class="nota">Registro de jornada</div><div class="ruta">{{ textoEstado() }}</div></div>
@@ -125,6 +127,7 @@ interface FichaEquipo {
           <span class="mf" [class.pend]="f.pendiente" [class.anul]="f.anulado">{{ et(f.tipo) }} {{ hhmm(f.ts) }}</span> }</div>
       }
     </section>
+    }
 
     @if (t.jornada(); as j) {
       <section class="tarjeta jornada">
@@ -172,6 +175,18 @@ interface FichaEquipo {
     }
 
     @if (!auth.gestion()) {
+      <h3>Próximos días</h3>
+      @for (d of proximosPorDia(); track d[0]) {
+        <div class="prox-dia">{{ fechaLarga(d[0]) }}</div>
+        <div class="lista">@for (p of d[1]; track p.id) {
+          <div class="item"><div class="crece">
+            <div class="t">{{ p.hora ? p.hora + ', ' : '' }}{{ ruta(p) }}</div>
+            <div class="s">{{ tipos[p.tipo] }} de {{ p.maquina || 'maquinaria' }}, {{ m.nombreCliente(p.cliente_id) }}{{ p.vehiculo_id ? ', ' + m.nombreVehiculo(p.vehiculo_id) : '' }}</div>
+            @if (p.notas) { <div class="s">{{ p.notas }}</div> }
+          </div>@if (!p.deca_numero) { <span class="pill">DeCA pendiente</span> }</div>
+        }</div>
+      } @empty { <p class="nota">No tienes portes asignados para los próximos días.</p> }
+
       <h3>Mis portes hechos hoy</h3>
       @if (misAlbaranes().length) {
         <div class="lista">@for (a of misAlbaranes(); track a.id) {
@@ -222,7 +237,7 @@ interface FichaEquipo {
     </section>
 
     <section class="panel o-equipo">
-      <div class="panel-cab"><h2>El equipo hoy</h2><a class="btn chico" routerLink="/fichajes">Fichajes</a></div>
+      <div class="panel-cab"><h2>El equipo hoy</h2>@if (m.fichajes()) { <a class="btn chico" routerLink="/fichajes">Fichajes</a> }</div>
       @for (e of equipo(); track e.u.id) {
         <div class="persona">
           <span class="avatar" [class.on]="e.estado === 'trabajando'" [class.pausa]="e.estado === 'pausa'">{{ iniciales(e.u.nombre) }}</span>
@@ -230,7 +245,7 @@ interface FichaEquipo {
             <div class="fila entre" style="margin:0"><b>{{ e.u.nombre }}</b>
               <span class="pill" [class.ok]="e.estado === 'trabajando'" [class.aviso-p]="e.estado === 'pausa'">{{ e.etiqueta }}</span></div>
             <div class="s">{{ e.texto }}</div>
-            @if (e.jornada) { <div class="s">{{ m.nombreVehiculo(e.jornada.vehiculo_id) }}: {{ e.jornada.fin ? 'jornada cerrada, ' + ((e.jornada.km_fin ?? 0) - e.jornada.km_inicio) + ' km' : 'salió a las ' + hhmm(e.jornada.inicio) }}</div> }
+            @if (e.jornada && m.fichajes()) { <div class="s">{{ m.nombreVehiculo(e.jornada.vehiculo_id) }}: {{ e.jornada.fin ? 'jornada cerrada, ' + ((e.jornada.km_fin ?? 0) - e.jornada.km_inicio) + ' km' : 'salió a las ' + hhmm(e.jornada.inicio) }}</div> }
             @for (p of e.curso; track p.id) { <div class="s curso">En curso: {{ ruta(p) }} ({{ m.nombreCliente(p.cliente_id) }})</div> }
             @if (e.portes.length || e.albaranes.length) { <div class="s">{{ e.portes.length ? hechos(e.portes) + ' de ' + e.portes.length + ' portes' : '' }}{{ e.portes.length && e.albaranes.length ? ', ' : '' }}{{ e.albaranes.length ? e.albaranes.length + (e.albaranes.length === 1 ? ' albarán, ' : ' albaranes, ') + eur(suma(e.albaranes)) : '' }}</div> }
           </div>
@@ -262,7 +277,7 @@ interface FichaEquipo {
         } @else if (vehiculoId) {
           <label class="campo"><span>Kilómetros al salir</span><input name="km" type="number" inputmode="numeric" min="0" [(ngModel)]="km" required></label>
         }
-        @if (t.estado().estado === 'fuera') { <label class="check"><input type="checkbox" name="fe" [(ngModel)]="ficharTambien"> Fichar también la entrada</label> }
+        @if (m.fichajes() && t.estado().estado === 'fuera') { <label class="check"><input type="checkbox" name="fe" [(ngModel)]="ficharTambien"> Fichar también la entrada</label> }
         @if (error()) { <p class="error">{{ error() }}</p> }
         <button class="btn primario bloque" [disabled]="ocupado()">Empezar jornada</button>
       </form>
@@ -281,7 +296,7 @@ interface FichaEquipo {
           <label class="campo"><span>Peajes (€)</span><input name="p" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="peajes"></label>
         </div>
         <label class="campo"><span>Incidencias</span><textarea name="o" [(ngModel)]="observaciones" placeholder="Averías, esperas, lo que la oficina deba saber"></textarea></label>
-        @if (t.estado().estado !== 'fuera') { <label class="check"><input type="checkbox" name="fs" [(ngModel)]="ficharTambien"> Fichar también la salida</label> }
+        @if (m.fichajes() && t.estado().estado !== 'fuera') { <label class="check"><input type="checkbox" name="fs" [(ngModel)]="ficharTambien"> Fichar también la salida</label> }
         @if (error()) { <p class="error">{{ error() }}</p> }
         <button class="btn oscuro bloque" [disabled]="ocupado()">Cerrar jornada</button>
       </form>
@@ -302,7 +317,7 @@ export class HoyComponent implements OnDestroy {
   private srv = inject(ServiciosService);
   private sub: Subscription;
 
-  hoy = fechaLarga(diaLocal());
+  hoy = fechaLarga(diaLocal()); fechaLarga = fechaLarga;
   minutos = minutos;
   hhmm = hhmm; fechaCorta = fechaCorta; eur = eur; ruta = rutaTxt; tipos = TIPOS_SERVICIO;
   etiquetas: Record<TipoFichaje, string> = { entrada: 'Fichar entrada', pausa: 'Pausa', reanudar: 'Volver de la pausa', salida: 'Fichar salida' };
@@ -332,6 +347,13 @@ export class HoyComponent implements OnDestroy {
   });
 
   portesHoy = signal<Porte[]>([]);
+  proximos = signal<Porte[]>([]);
+  proximosPorDia = computed(() => {
+    const m = new Map<string, Porte[]>();
+    for (const p of [...this.proximos()].sort((a, b) => (a.fecha + (a.hora ?? '99')).localeCompare(b.fecha + (b.hora ?? '99'))))
+      m.set(p.fecha, [...(m.get(p.fecha) ?? []), p]);
+    return [...m.entries()];
+  });
   albaranesHoy = signal<Albaran[]>([]);
   misPortes = computed(() => this.portesHoy().filter(p => p.conductor_id === this.auth.usuario()?.id).sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99')));
   pendientesHoy = computed(() => this.misPortes().filter(p => p.estado !== 'hecho').length);
@@ -366,6 +388,7 @@ export class HoyComponent implements OnDestroy {
   sinFirma = computed(() => this.albaranesHoy().filter(a => !a.con_firma).length);
   plantilla = computed(() => this.m.usuarios().filter(u => u.activo && u.roles.includes('conductor')).length);
   trabajando = computed(() => Object.values(this.estados()).filter(e => e.estado === 'trabajando').length);
+  enJornada = computed(() => new Set(this.jornadasHoy().filter(j => !j.fin).map(j => j.usuario_id)).size);
   kpiCamiones = computed(() => {
     const c = this.camiones();
     if (c.length) {
@@ -415,13 +438,19 @@ export class HoyComponent implements OnDestroy {
     this.portesHoy.set(p.portes);
     this.albaranesHoy.set(a.albaranes.filter(x => x.fecha === hoy));
     if (this.auth.gestion()) this.cargarEquipo();
+    else {
+      // El conductor ve también lo que tiene asignado los próximos días (queda guardado para verlo sin cobertura)
+      try { this.proximos.set((await this.srv.portes(sumarDias(hoy, 1), sumarDias(hoy, 10))).portes.filter(x => x.estado !== 'anulado')); } catch { }
+    }
   }
 
   async cargarEquipo() {
     const hoy = diaLocal();
     try {
+      const conFichajes = this.m.fichajes();
       const [est, jor, ct] = await Promise.all([
-        this.datos.obtener<Record<string, EstadoServidor>>('/api/fichajes/equipo', 'equipo-hoy'),
+        conFichajes ? this.datos.obtener<Record<string, EstadoServidor>>('/api/fichajes/equipo', 'equipo-hoy')
+                    : Promise.resolve({ datos: {} as Record<string, EstadoServidor>, copia: false }),
         this.datos.obtener<Jornada[]>(`/api/jornadas?desde=${hoy}&hasta=${hoy}`, `jornadas:${hoy}`),
         this.datos.obtener<{ configurado: boolean; vehiculos: CamionCartrack[] }>('/api/cartrack/vehiculos', 'cartrack').catch(() => null),
       ]);
@@ -430,14 +459,26 @@ export class HoyComponent implements OnDestroy {
       this.camiones.set(ct?.datos.vehiculos ?? []); this.cartrackConfigurado.set(ct?.datos.configurado ?? null);
       const yo = this.auth.usuario()?.id;
       this.equipo.set(this.m.usuarios().filter(u => u.activo && u.id !== yo).map(u => {
-        const e = est.datos[u.id] ?? { estado: 'fuera', desde: null, minutos_hoy: 0 };
-        const etiqueta = e.estado === 'trabajando' ? 'Trabajando' : e.estado === 'pausa' ? 'En pausa' : (e.desde ? 'Ha terminado' : 'Sin fichar');
-        const texto = e.estado === 'fuera'
-          ? (e.desde ? `Salida a las ${hhmm(e.desde)}, ${minutos(e.minutos_hoy)}` : 'Todavía no ha fichado')
-          : `Desde las ${hhmm(e.desde)}. Lleva ${minutos(e.minutos_hoy)} hoy`;
         const portes = this.portesHoy().filter(p => p.conductor_id === u.id);
         const js = jor.datos.filter(j => j.usuario_id === u.id);
-        return { u, estado: e.estado, etiqueta, texto, jornada: js.find(j => !j.fin) ?? js[0] ?? null, portes,
+        let estado: string, etiqueta: string, texto: string;
+        if (conFichajes) {
+          const e = est.datos[u.id] ?? { estado: 'fuera', desde: null, minutos_hoy: 0 };
+          estado = e.estado;
+          etiqueta = e.estado === 'trabajando' ? 'Trabajando' : e.estado === 'pausa' ? 'En pausa' : (e.desde ? 'Ha terminado' : 'Sin fichar');
+          texto = e.estado === 'fuera'
+            ? (e.desde ? `Salida a las ${hhmm(e.desde)}, ${minutos(e.minutos_hoy)}` : 'Todavía no ha fichado')
+            : `Desde las ${hhmm(e.desde)}. Lleva ${minutos(e.minutos_hoy)} hoy`;
+        } else {
+          // Sin fichajes, el estado sale de la jornada con el camión
+          const abierta = js.find(j => !j.fin), cerrada = js.find(j => j.fin);
+          estado = abierta ? 'trabajando' : 'fuera';
+          etiqueta = abierta ? 'En jornada' : cerrada ? 'Ha terminado' : (u.roles.includes('conductor') ? 'Sin empezar' : 'Oficina');
+          texto = abierta ? `Con el ${this.m.nombreVehiculo(abierta.vehiculo_id)} desde las ${hhmm(abierta.inicio)}`
+            : cerrada ? `Cerró la jornada a las ${hhmm(cerrada.fin!)}, ${(cerrada.km_fin ?? 0) - cerrada.km_inicio} km`
+            : u.roles.includes('conductor') ? 'Todavía no ha empezado la jornada' : '';
+        }
+        return { u, estado, etiqueta, texto, jornada: js.find(j => !j.fin) ?? js[0] ?? null, portes,
           curso: portes.filter(p => p.estado === 'encurso'), albaranes: this.albaranesHoy().filter(a => a.conductor_id === u.id) };
       }).sort((a, b) => b.curso.length - a.curso.length || a.u.nombre.localeCompare(b.u.nombre)));
     } catch { /* sin conexión */ }
@@ -493,7 +534,7 @@ export class HoyComponent implements OnDestroy {
     if (!this.vehiculoId) { this.error.set('Elige el camión'); return; }
     if (this.km == null || this.km < 0) { this.error.set('Indica los kilómetros de salida'); this.editarKm.set(true); return; }
     this.ocupado.set(true);
-    try { await this.t.empezarJornada(this.vehiculoId, Math.round(this.km), this.ficharTambien); this.hoja.set(null); }
+    try { await this.t.empezarJornada(this.vehiculoId, Math.round(this.km), this.ficharTambien && this.m.fichajes()); this.hoja.set(null); }
     catch (e) { this.error.set(textoError(e)); } finally { this.ocupado.set(false); }
   }
   async abrirCierre() {
@@ -507,7 +548,7 @@ export class HoyComponent implements OnDestroy {
     if (this.kmFin == null) { this.error.set('Indica los kilómetros de llegada'); return; }
     this.ocupado.set(true);
     try {
-      await this.t.cerrarJornada({ km_fin: Math.round(this.kmFin), gasoil: this.gasoil ?? 0, peajes: this.peajes ?? 0, observaciones: this.observaciones.trim() }, this.ficharTambien);
+      await this.t.cerrarJornada({ km_fin: Math.round(this.kmFin), gasoil: this.gasoil ?? 0, peajes: this.peajes ?? 0, observaciones: this.observaciones.trim() }, this.ficharTambien && this.m.fichajes());
       this.hoja.set(null);
     } catch (e) { this.error.set((e as Error).message || textoError(e)); } finally { this.ocupado.set(false); }
   }

@@ -31,6 +31,10 @@ import { comprimirImagen, textoError } from '../core/util';
         <label class="campo"><span>Retención IRPF (%)</span><input name="ret" type="number" step="0.01" [(ngModel)]="e.retencion_pct"></label>
       </div>
       <p class="nota">La retención depende del régimen fiscal del titular: confírmala con la gestoría. Jornada ordinaria para las horas extra: {{ e.jornada_diaria_horas }} h al día (se cambia en el servidor).</p>
+      <h2 class="sub">Registro de jornada</h2>
+      <label class="check"><input type="checkbox" name="fich" [(ngModel)]="e.fichajes_activo"> Usar fichajes (entrada, pausas y salida)</label>
+      <p class="nota">Apagado, nadie ve el botón de fichar ni la sección de Fichajes; la jornada con el camión (km de salida y cierre) sigue funcionando.
+        Lo ya fichado no se borra.</p>
       @if (msg()) { <p class="nota">{{ msg() }}</p> }
       <button class="btn primario" [disabled]="!auth.gestion()">Guardar</button>
     </form>

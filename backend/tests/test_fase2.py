@@ -133,7 +133,8 @@ def test_gastos_resumen_y_csv(client, escena):
     client.post(f"/api/jornadas/{jid}/cerrar", headers=hc, json={"fin": AHORA(), "km_fin": 250, "gasoil": 120})
     gs = client.get(f"/api/gastos?mes={mes}", headers=he).json()
     assert any(x["origen"] == "jornada" and x["total"] == 120 for x in gs)
-    assert client.get(f"/api/gastos?mes={mes}", headers=hc).status_code == 403
+    propios = client.get(f"/api/gastos?mes={mes}", headers=hc).json()        # el conductor solo ve los suyos
+    assert all(g["conductor_id"] == escena["cid"] for g in propios) and len(propios) < len(gs)
     csv = client.get(f"/api/gastos/exportar/csv?mes={mes}", headers=he)
     assert "Talleres El Cruce" in csv.text and "484,00" in csv.text
     r = client.get("/api/resumen", headers=he).json()

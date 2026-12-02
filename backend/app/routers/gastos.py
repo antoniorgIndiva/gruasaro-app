@@ -51,8 +51,10 @@ def gastos_mes(db: Session, mes: str) -> list[GastoOut]:
 
 
 @router.get("", response_model=list[GastoOut])
-def listar(mes: str, _: Usuario = Depends(gestion), db: Session = Depends(get_db)):
-    return gastos_mes(db, mes)
+def listar(mes: str, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    """Gestión ve todos; el conductor, solo los suyos (los que ha apuntado y los de sus jornadas)."""
+    out = gastos_mes(db, mes)
+    return out if es_gestion(u) else [g for g in out if g.conductor_id == u.id]
 
 
 @router.post("", response_model=GastoOut)

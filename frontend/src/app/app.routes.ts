@@ -33,7 +33,7 @@ export const routes: Routes = [
       { path: 'servicios', redirectTo: 'portes' },
       { path: 'resumen', canActivate: [rol('encargado', 'oficina')], loadComponent: () => import('./paginas/resumen.component').then(m => m.ResumenComponent) },
       { path: 'facturas', canActivate: [rol('encargado', 'oficina')], loadComponent: () => import('./paginas/facturas.component').then(m => m.FacturasComponent) },
-      { path: 'gastos', canActivate: [rol('encargado', 'oficina')], loadComponent: () => import('./paginas/gastos.component').then(m => m.GastosComponent) },
+      { path: 'gastos', loadComponent: () => import('./paginas/gastos.component').then(m => m.GastosComponent) },
       { path: 'ajustes', canActivate: [rol('encargado', 'oficina')], loadComponent: () => import('./paginas/ajustes.component').then(m => m.AjustesComponent) },
       { path: 'mas', loadComponent: () => import('./paginas/mas.component').then(m => m.MasComponent) },
       { path: 'clientes', canActivate: [rol('encargado', 'oficina')], loadComponent: () => import('./paginas/clientes.component').then(m => m.ClientesComponent) },

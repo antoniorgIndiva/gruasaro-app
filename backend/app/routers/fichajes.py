@@ -43,6 +43,9 @@ def fichar(d: FichajeIn, response: Response, u: Usuario = Depends(usuario_actual
         if existente.usuario_id != u.id:
             raise HTTPException(409, "Identificador en uso")
         return _out(existente, set())
+    from ..models import Empresa
+    if not (e := db.get(Empresa, 1)) or not e.fichajes_activo:
+        raise HTTPException(409, "El registro de jornada (fichajes) está desactivado en la empresa")
     if d.ts.tzinfo is None:
         raise HTTPException(422, "La hora debe incluir la zona horaria")
     ahora = datetime.now(timezone.utc)

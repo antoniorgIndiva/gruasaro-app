@@ -168,3 +168,25 @@ def test_firma_del_mes(client, crear_usuario, login):
     assert client.post("/api/fichajes/firma", headers=h, json={"mes": mes_actual, "firma_png_base64": b64}).status_code == 400
     assert client.post("/api/fichajes/firma", headers=h, json={"mes": "2026-01", "firma_png_base64": b64}).status_code == 201
     assert client.post("/api/fichajes/firma", headers=h, json={"mes": "2026-01", "firma_png_base64": b64}).status_code == 409
+
+
+
+def test_fichajes_apagados(client, crear_usuario, login):
+    from sqlalchemy import create_engine, text
+    import os
+    URL = os.environ["DATABASE_URL"]
+    crear_usuario("apagado", ["conductor"])
+    h = login("apagado")
+    eng = create_engine(URL)
+    with eng.begin() as c:
+        c.execute(text("UPDATE empresa SET fichajes_activo = false"))
+    try:
+        import uuid as _u
+        from datetime import datetime, timezone
+        r = client.post("/api/fichajes", headers=h, json={"id": str(_u.uuid4()), "tipo": "entrada", "ts": datetime.now(timezone.utc).isoformat()})
+        assert r.status_code == 409 and "desactivado" in r.json()["detail"]
+        assert client.get("/api/empresa", headers=h).json()["fichajes_activo"] is False
+    finally:
+        with eng.begin() as c:
+            c.execute(text("UPDATE empresa SET fichajes_activo = true"))
+        eng.dispose()

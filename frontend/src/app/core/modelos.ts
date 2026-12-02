@@ -119,6 +119,7 @@ export const TIPOS_SERVICIO: Record<TipoServicio, string> = { entrega: 'Entrega'
 export interface Empresa {
   nombre_comercial: string; titular: string | null; nif: string | null; direccion: string | null; apartado: string | null;
   telefono: string | null; email: string | null; iva_pct: number; retencion_pct: number; tiene_logo: boolean; jornada_diaria_horas: number;
+  fichajes_activo: boolean;
 }
 
 export interface Porte {

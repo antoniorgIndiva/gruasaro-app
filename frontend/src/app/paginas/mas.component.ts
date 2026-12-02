@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SECCIONES } from '../secciones';
+import { MaestrosService } from '../core/maestros.service';
 import { IconoComponent } from '../comun/icono.component';
 import { AuthService } from '../core/auth.service';
 
@@ -15,5 +16,6 @@ import { AuthService } from '../core/auth.service';
 })
 export class MasComponent {
   private auth = inject(AuthService);
-  secciones = () => SECCIONES(this.auth.usuario()).slice(4);
+  private m = inject(MaestrosService);
+  secciones = () => SECCIONES(this.auth.usuario(), this.m.fichajes()).slice(4);
 }

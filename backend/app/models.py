@@ -142,6 +142,7 @@ class Empresa(Base):
     email: Mapped[str | None] = mapped_column(String(160))
     iva_pct: Mapped[float] = mapped_column(Numeric(5, 2), default=21)
     retencion_pct: Mapped[float] = mapped_column(Numeric(5, 2), default=0)
+    fichajes_activo: Mapped[bool] = mapped_column(Boolean, default=False)   # registro de jornada encendido o apagado
     logo: Mapped[bytes | None] = mapped_column(LargeBinary)
     logo_tipo: Mapped[str | None] = mapped_column(String(40))
     __table_args__ = (CheckConstraint("id = 1", name="una_sola_empresa"),)
