@@ -7,11 +7,11 @@ import { DecaComponent } from '../comun/deca.component';
 import { MaestrosService } from '../core/maestros.service';
 import { Porte, TIPOS_SERVICIO, TipoServicio } from '../core/modelos';
 import { ServiciosService } from '../core/servicios.service';
-import { diaLocal, fechaLarga, hhmm, rutaTxt, sumarDias, textoError } from '../core/util';
+import { diaLocal, fechaLarga, hhmm, rutaTxt, sumarDias, textoError, conceptoAuto } from '../core/util';
 
 interface FormPorte {
   id?: string; fecha: string; hora: string; conductor_id: string; vehiculo_id: string; cliente_id: string; tipo: TipoServicio;
-  maquina: string; ctr: string; maq: string; origen: string; destino: string; importe: number | null; notas: string; emitir_deca: boolean;
+  maquina: string; ctr: string; maq: string; origen: string; destino: string; importe: number | null; concepto: string; notas: string; emitir_deca: boolean;
 }
 
 @Component({
@@ -110,6 +110,9 @@ interface FormPorte {
           <label class="campo"><span>Destino</span><input name="d" [(ngModel)]="f.destino"></label>
         </div>
         <label class="campo"><span>Importe (€)</span><input name="i" type="number" step="0.01" min="0" [(ngModel)]="f.importe" placeholder="Según tarifa"></label>
+        <label class="campo"><span>Concepto para el albarán</span>
+          <textarea name="cpt" rows="2" [(ngModel)]="f.concepto" [placeholder]="conceptoAuto(f, f.fecha)"></textarea>
+          <small>Vacío: se compone solo. El conductor lo verá ya puesto al hacer el albarán.</small></label>
         <label class="campo"><span>Notas para el conductor</span><textarea name="n" [(ngModel)]="f.notas" placeholder="Contacto en destino, accesos, horario de la finca…"></textarea></label>
         @if (!actual()?.deca_numero) { <label class="check"><input type="checkbox" name="dc" [(ngModel)]="f.emitir_deca"> Emitir el DeCA al guardar</label> }
         @if (error()) { <p class="error">{{ error() }}</p> }
@@ -121,6 +124,7 @@ interface FormPorte {
   @if (decaVer(); as p) { <app-deca [porte]="p" (cerrar)="decaVer.set(null)" /> }`,
 })
 export class AgendaComponent {
+  conceptoAuto = conceptoAuto;
   m = inject(MaestrosService);
   private srv = inject(ServiciosService);
   private http = inject(HttpClient);
@@ -172,7 +176,7 @@ export class AgendaComponent {
     this.error.set(''); this.armado.set(false); this.actual.set(p ?? null);
     this.form.set({ id: p?.id, fecha: p?.fecha ?? this.dia(), hora: p?.hora ?? '', conductor_id: p?.conductor_id ?? '', vehiculo_id: p?.vehiculo_id ?? '',
       cliente_id: p?.cliente_id ?? '', tipo: p?.tipo ?? 'entrega', maquina: p?.maquina ?? '', ctr: p?.ctr ?? '', maq: p?.maq ?? '',
-      origen: p?.origen ?? '', destino: p?.destino ?? '', importe: p?.importe ?? null, notas: p?.notas ?? '', emitir_deca: !p?.deca_numero });
+      origen: p?.origen ?? '', destino: p?.destino ?? '', importe: p?.importe ?? null, concepto: p?.concepto ?? '', notas: p?.notas ?? '', emitir_deca: !p?.deca_numero });
   }
   camionHabitual() { const f = this.form()!; const u = this.m.usuario(f.conductor_id); if (u?.vehiculo_id) f.vehiculo_id = u.vehiculo_id; }
 
@@ -184,7 +188,7 @@ export class AgendaComponent {
     try {
       await this.srv.guardarPorte({ fecha: f.fecha, hora: f.hora || null, conductor_id: f.conductor_id, vehiculo_id: f.vehiculo_id || null,
         cliente_id: f.cliente_id, tipo: f.tipo, maquina: v(f.maquina), ctr: v(f.ctr), maq: v(f.maq), origen: v(f.origen), destino: v(f.destino),
-        importe: f.importe || null, notas: v(f.notas), emitir_deca: f.emitir_deca }, f.id);
+        importe: f.importe || null, concepto: v(f.concepto), notas: v(f.notas), emitir_deca: f.emitir_deca }, f.id);
       this.form.set(null); this.dia.set(f.fecha); this.cargar();
     } catch (e) { this.error.set(textoError(e)); }
   }

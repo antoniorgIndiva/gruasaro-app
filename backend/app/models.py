@@ -164,6 +164,7 @@ class Porte(Base):
     origen: Mapped[str | None] = mapped_column(String(200))
     destino: Mapped[str | None] = mapped_column(String(200))
     importe: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    concepto: Mapped[str | None] = mapped_column(Text)                         # texto para el albarán; vacío = automático
     notas: Mapped[str | None] = mapped_column(Text)
     estado: Mapped[str] = mapped_column(String(12), default="pendiente")
     inicio: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -198,6 +199,7 @@ class Albaran(Base):
     maq: Mapped[str | None] = mapped_column(String(20))
     origen: Mapped[str | None] = mapped_column(String(200))
     destino: Mapped[str | None] = mapped_column(String(200))
+    concepto: Mapped[str | None] = mapped_column(Text)                         # lo que pone en el albarán; vacío = automático
     km: Mapped[float] = mapped_column(Numeric(8, 1), default=0)
     horas_espera: Mapped[float] = mapped_column(Numeric(6, 2), default=0)
     importe: Mapped[float] = mapped_column(Numeric(10, 2))                    # fijado al crear el albarán

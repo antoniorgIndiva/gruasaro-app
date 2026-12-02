@@ -6,7 +6,7 @@ import { Recorrido, RecorridoComponent } from './recorrido.component';
 import { AuthService } from '../core/auth.service';
 import { MaestrosService } from '../core/maestros.service';
 import { Albaran, TIPOS_SERVICIO } from '../core/modelos';
-import { eur, fechaLarga, rutaTxt, textoError } from '../core/util';
+import { eur, fechaLarga, rutaTxt, textoError, conceptoAuto } from '../core/util';
 
 @Component({
   selector: 'app-albaran-detalle',
@@ -22,6 +22,7 @@ import { eur, fechaLarga, rutaTxt, textoError } from '../core/util';
             <span class="pill" [class.ok]="a().factura_id" [class.aviso-p]="!a().con_firma && !a().factura_id">{{ a().factura_id ? 'Facturado' : a().con_firma ? 'Por facturar' : 'Sin firma' }}</span>
           } @else if (!a().con_firma) { <span class="pill aviso-p">Sin firma</span> }</div>
         <dl class="kv">
+          <dt>Concepto</dt><dd>{{ a().concepto || conceptoAuto(a(), a().fecha, a().horas_espera) }}</dd>
           <dt>Cliente</dt><dd>{{ m.nombreCliente(a().cliente_id) }}</dd>
           <dt>Máquina</dt><dd>{{ a().maquina || '—' }}</dd>
           <dt>C.T.R.</dt><dd>{{ a().ctr || '—' }}</dd>
@@ -41,12 +42,10 @@ import { eur, fechaLarga, rutaTxt, textoError } from '../core/util';
         <div class="acciones">
           <button class="btn primario" (click)="pdf()">Descargar PDF</button>
           @if (a().vehiculo_id && (auth.encargado() || !auth.gestion())) { <button class="btn" (click)="verTrayecto()" [disabled]="cargandoRuta()">{{ cargandoRuta() ? 'Pidiendo a Cartrack…' : trayecto() ? 'Ocultar trayecto' : 'Trayecto real' }}</button> }
+          @if (auth.gestion() && !a().factura_id) { <button class="btn peligro" (click)="borrar()">{{ armado() ? 'Pulsa otra vez para borrar' : 'Borrar albarán' }}</button> }
         </div>
         @if (trayecto(); as r) { <h3>Trayecto real (Cartrack)</h3><app-recorrido [datos]="r" /> }
         @if (errorRuta()) { <p class="error">{{ errorRuta() }}</p> }
-        @if (auth.gestion() && !a().factura_id) {
-          <div class="acciones"><button class="btn peligro" (click)="borrar()">{{ armado() ? 'Pulsa otra vez para borrar' : 'Borrar albarán' }}</button></div>
-        }
         @if (error()) { <p class="error">{{ error() }}</p> }
       }
     </div>
@@ -57,6 +56,7 @@ export class AlbaranDetalleComponent implements OnInit, OnDestroy {
   auth = inject(AuthService);
   private arch = inject(ArchivosService);
   private http = inject(HttpClient);
+  conceptoAuto = conceptoAuto;
   trayecto = signal<Recorrido | null>(null);
   cargandoRuta = signal(false);
   errorRuta = signal('');

@@ -292,6 +292,7 @@ class PorteIn(Base_):
     origen: str | None = Field(None, max_length=200)
     destino: str | None = Field(None, max_length=200)
     importe: float | None = Field(None, ge=0)
+    concepto: str | None = Field(None, max_length=600)
     notas: str | None = None
     emitir_deca: bool = False
 
@@ -312,6 +313,7 @@ class PorteOut(Base_):
     origen: str | None
     destino: str | None
     importe: float | None
+    concepto: str | None = None
     notas: str | None
     estado: str
     inicio: datetime | None
@@ -338,6 +340,7 @@ class AlbaranIn(Base_):
     maq: str | None = Field(None, max_length=20)
     origen: str | None = Field(None, max_length=200)
     destino: str | None = Field(None, max_length=200)
+    concepto: str | None = Field(None, max_length=600)
     km: float = Field(0, ge=0, le=5000)
     horas_espera: float = Field(0, ge=0, le=48)
     importe: float | None = Field(None, ge=0)         # vacío: según tarifa del cliente
@@ -366,6 +369,7 @@ class AlbaranOut(Base_):
     maq: str | None
     origen: str | None
     destino: str | None
+    concepto: str | None = None
     km: float
     horas_espera: float
     importe: float

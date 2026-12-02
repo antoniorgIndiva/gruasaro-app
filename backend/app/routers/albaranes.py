@@ -26,6 +26,9 @@ def importe_tarifa(c: Cliente, km: float, horas: float) -> float:
 
 
 def concepto(a: Albaran) -> str:
+    """Lo que sale en el albarán y en la factura: el texto escrito al hacerlo o, si no hay, uno compuesto."""
+    if (a.concepto or "").strip():
+        return a.concepto.strip()
     t = f"{TIPOS.get(a.tipo, 'Servicio')} de {a.maquina or 'maquinaria'}"
     mats = " y ".join(x for x in (a.ctr, a.maq) if x)
     if mats:
@@ -81,6 +84,8 @@ def crear(d: AlbaranIn, response: Response, u: Usuario = Depends(usuario_actual)
     a = Albaran(**d.model_dump(exclude={"firma", "fotos", "importe", "conductor_id", "fecha"}),
                 conductor_id=conductor_id, fecha=fecha, importe=d.importe if manual else importe_tarifa(cliente, d.km, d.horas_espera),
                 importe_manual=manual, fotos=[])
+    if porte and not (a.concepto or "").strip() and porte.concepto:
+        a.concepto = porte.concepto                    # el concepto planificado en la agenda pasa al albarán
     carpeta = f"albaranes/{fecha:%Y/%m}/{d.id}"
     if d.firma:
         a.firma = archivos.guardar(carpeta, "firma", d.firma)

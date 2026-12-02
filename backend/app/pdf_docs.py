@@ -27,6 +27,7 @@ def euros(x: float) -> str:
 
 class _Doc:
     def __init__(self):
+        self.hoja = 1
         self.buf = io.BytesIO()
         self.c = Canvas(self.buf, pagesize=A4)
 
@@ -120,20 +121,34 @@ def _columnas(d: _Doc, y0: float, y1: float) -> None:
         d.c.line(x, d.y(y0), x, d.y(y1))
 
 
-def _tabla(d: _Doc, ymm: float, lineas: list[dict], alto_min: float, pie: list[tuple[str, str]] | None = None) -> float:
+def _tabla(d: _Doc, ymm: float, lineas: list[dict], alto_min: float, pie: list[tuple[str, str]] | None = None,
+           nueva_hoja=None) -> float:
+    """Tabla CONCEPTO / KM / IMPORTE del talonario. Si no cabe en la hoja, cierra con «Suma y sigue»,
+    abre una hoja nueva (con la cabecera completa si se pasa nueva_hoja) y empieza con «Suma anterior»."""
     c = d.c
     ly = _cab_tabla(d, ymm); seg = ly
+    acumulado = 0.0
     for l in lineas:
         txt = simpleSplit(l.get("descripcion") or "", "Helvetica", 9.5, X1 - X0 - 6 * mm)
         h = max(9.0, len(txt) * 4.4 + 4.5)
-        if ly + h > 240:
-            _columnas(d, seg, ly); c.line(X0, d.y(ly), X3, d.y(ly)); c.showPage()
-            ly = _cab_tabla(d, 20); seg = ly
+        if ly + h > (252 if nueva_hoja else 238):
+            d.texto(X1 - 3 * mm, ly + 5.5, "Suma y sigue", "Helvetica-Oblique", 9.5, AZUL, "der")
+            d.texto(X3 - 3 * mm, ly + 5.5, euros(acumulado), "Helvetica-Bold", alinear="der")
+            ly += 9
+            _columnas(d, seg, ly); c.setStrokeColor(AZUL); c.setLineWidth(1.4); c.line(X0, d.y(ly), X3, d.y(ly))
+            d.hoja += 1
+            c.showPage()
+            ly = _cab_tabla(d, nueva_hoja() if nueva_hoja else 20); seg = ly
+            d.texto(X1 - 3 * mm, ly + 5.5, "Suma anterior", "Helvetica-Oblique", 9.5, AZUL, "der")
+            d.texto(X3 - 3 * mm, ly + 5.5, euros(acumulado), "Helvetica-Bold", alinear="der")
+            c.setStrokeColor(colors.HexColor("#D7DBEC")); c.setLineWidth(0.4); c.line(X0, d.y(ly + 9), X3, d.y(ly + 9))
+            ly += 9
         for i, t in enumerate(txt):
             d.texto(X0 + 3 * mm, ly + 5.5 + i * 4.4, t)
         if float(l.get("km") or 0):
             d.texto(X2 - 3 * mm, ly + 5.5, f"{float(l['km']):g}", alinear="der")
         d.texto(X3 - 3 * mm, ly + 5.5, euros(l.get("importe") or 0), alinear="der")
+        acumulado += float(l.get("importe") or 0)
         c.setStrokeColor(colors.HexColor("#D7DBEC")); c.setLineWidth(0.4); c.line(X0, d.y(ly + h), X3, d.y(ly + h))
         ly += h
     pie_h = len(pie) * 5.5 + 4 if pie else 0
@@ -180,21 +195,29 @@ def pdf_albaran(a: dict, emisor: dict, cliente: dict, logo: bytes | None, firma:
 
 
 def pdf_factura(f: dict, logo: bytes | None) -> bytes:
+    """Factura con el mismo talonario que el albarán: cabecera con logo y datos, tabla CONCEPTO / KM / IMPORTE
+    (una línea por albarán) y totales en las casillas de la derecha. Si ocupa varias hojas, cada una lleva cabecera."""
     d = _Doc()
     tipo = "FACTURA RECTIFICATIVA" if f["rectificativa"] else "FACTURA"
-    y = _cabecera(d, tipo, f["codigo"], f["fecha"], f["emisor"], f["cliente"], logo)
-    lineas = list(f["lineas"])
+    cab = lambda: _cabecera(d, tipo, f["codigo"] + (f"  ·  Hoja {d.hoja}" if d.hoja > 1 else ""), f["fecha"], f["emisor"], f["cliente"], logo)
+    y = cab()
+    lineas = [{**l, "descripcion": (f"Albarán nº {l['albaran_numero']}. " if l.get("albaran_numero") else "") + (l.get("descripcion") or "")}
+              for l in f["lineas"]]
     if f["rectificativa"] and f.get("motivo"):
         lineas = [{"descripcion": f"Rectifica la factura {f.get('rectifica_codigo', '')}. Motivo: {f['motivo']}", "importe": 0}] + lineas
-    ly = _tabla(d, y, lineas, 60)
+    ly = _tabla(d, y, lineas, 70, nueva_hoja=cab)
     filas = [("SUMA", euros(f["base"])), (f"IVA {float(f['iva_pct']):g}%", euros(f["iva"]))]
     if float(f["ret_pct"]):
         filas.append((f"RETENCIÓN IRPF {float(f['ret_pct']):g}%", euros(-float(f["ret"]))))
     filas.append(("TOTAL FACTURA", euros(f["total"])))
+    if ly + len(filas) * 8 + 40 > 268:
+        d.hoja += 1; d.c.showPage(); ly = cab()
     _totales(d, ly, filas)
     venc = f["vencimiento"]
-    d.texto(X0, ly + 5.5, "Vencimiento:", "Helvetica", 9.5, AZUL)
-    d.texto(37 * mm, ly + 5.5, f"{venc.day} de {MESES[venc.month - 1]} de {venc.year}", "Helvetica-Bold")
+    d.texto(X0, ly + 5.5, "Vencimiento", "Helvetica", 9.5, AZUL)
+    d.texto(38 * mm, ly + 5.5, f"{venc.day} de {MESES[venc.month - 1]} de {venc.year}", "Helvetica-Bold")
+    d.texto(X0, ly + 12.5, "Forma de pago", "Helvetica", 9.5, AZUL)
+    d.texto(38 * mm, ly + 12.5, f["emisor"].get("forma_pago") or "Transferencia bancaria", "Helvetica-Bold")
     c = d.c
     c.setStrokeColor(GRIS); c.setLineWidth(0.5); c.setDash(2, 2); c.rect(X0, d.y(282), 22 * mm, 22 * mm); c.setDash()
     d.texto(26 * mm, 270, "QR", "Helvetica", 6.5, GRIS, "centro"); d.texto(26 * mm, 273, "Verifactu", "Helvetica", 6.5, GRIS, "centro")

@@ -4,7 +4,7 @@ import { AuthService } from '../core/auth.service';
 import { MaestrosService } from '../core/maestros.service';
 import { Jornada, Porte, TIPOS_SERVICIO, TipoServicio } from '../core/modelos';
 import { SincroService } from '../core/sincro.service';
-import { comprimirImagen, diaLocal, eur, textoError, uuid } from '../core/util';
+import { comprimirImagen, diaLocal, eur, textoError, uuid, conceptoAuto } from '../core/util';
 import { ClienteSelectComponent } from './cliente-select.component';
 import { FirmaComponent } from './firma.component';
 
@@ -31,6 +31,9 @@ import { FirmaComponent } from './firma.component';
         <label class="campo"><span>Lugar de carga</span><input name="o" [(ngModel)]="f.origen"></label>
         <label class="campo"><span>Lugar de descarga</span><input name="d" [(ngModel)]="f.destino"></label>
       </div>
+      <label class="campo"><span>Concepto (lo que saldrá en el albarán)</span>
+        <textarea name="concepto" rows="2" [(ngModel)]="f.concepto" [placeholder]="conceptoAuto(f, f.fecha, f.horas_espera)"></textarea>
+        <small>Si lo dejas vacío, se pone el de arriba en gris, que se compone con la máquina, la carga y la descarga.</small></label>
       <div class="dos">
         <label class="campo"><span>Km del porte</span><input name="km" type="number" inputmode="numeric" min="0" [(ngModel)]="f.km"></label>
         <label class="campo"><span>Horas de espera</span><input name="he" type="number" inputmode="decimal" step="0.25" min="0" [(ngModel)]="f.horas_espera"></label>
@@ -77,9 +80,10 @@ export class AlbaranFormComponent implements OnInit {
   cerrar = output<boolean>();
   firma = viewChild.required(FirmaComponent);
   tipos = Object.entries(TIPOS_SERVICIO) as [TipoServicio, string][];
+  conceptoAuto = conceptoAuto;
 
   f = {
-    cliente_id: '', tipo: 'entrega' as TipoServicio, maquina: '', ctr: '', maq: '', origen: '', destino: '',
+    cliente_id: '', tipo: 'entrega' as TipoServicio, maquina: '', ctr: '', maq: '', origen: '', destino: '', concepto: '',
     km: null as number | null, horas_espera: null as number | null, importe: null as number | null,
     hora: new Date().toTimeString().slice(0, 5), receptor: '', receptor_dni: '', observaciones: '',
     conductor_id: '', vehiculo_id: '', fecha: diaLocal(),
@@ -90,7 +94,7 @@ export class AlbaranFormComponent implements OnInit {
   ngOnInit() {
     const p = this.porte();
     if (p) Object.assign(this.f, { cliente_id: p.cliente_id, tipo: p.tipo, maquina: p.maquina ?? '', ctr: p.ctr ?? '', maq: p.maq ?? '',
-      origen: p.origen ?? '', destino: p.destino ?? '', importe: p.importe ?? null });
+      origen: p.origen ?? '', destino: p.destino ?? '', importe: p.importe ?? null, concepto: p.concepto ?? '' });
     this.f.conductor_id = this.auth.usuario()?.id ?? '';
     this.f.vehiculo_id = this.jornada()?.vehiculo_id ?? p?.vehiculo_id ?? '';
   }
@@ -115,7 +119,7 @@ export class AlbaranFormComponent implements OnInit {
       id, creado_en: new Date().toISOString(), hora: this.f.hora || null, cliente_id: this.f.cliente_id, tipo: this.f.tipo,
       maquina: vacio(this.f.maquina), ctr: vacio(this.f.ctr), maq: vacio(this.f.maq), origen: vacio(this.f.origen), destino: vacio(this.f.destino),
       km: this.f.km ?? 0, horas_espera: this.f.horas_espera ?? 0, importe: this.f.importe || null,
-      receptor: vacio(this.f.receptor), receptor_dni: vacio(this.f.receptor_dni), observaciones: vacio(this.f.observaciones),
+      receptor: vacio(this.f.receptor), receptor_dni: vacio(this.f.receptor_dni), observaciones: vacio(this.f.observaciones), concepto: vacio(this.f.concepto),
       vehiculo_id: this.f.vehiculo_id || null, jornada_id: this.jornada()?.id ?? null, porte_id: this.porte()?.id ?? null,
       firma: this.firma().png(), fotos: this.fotos(),
       ...(this.auth.gestion() && !this.jornada() ? { conductor_id: this.f.conductor_id || null, fecha: this.f.fecha || null } : {}),
