@@ -490,18 +490,12 @@ app-selector-mes { display: inline-block; }
 .ben-kpis small.sube { color: #2B8A3E; } .ben-kpis small.baja { color: #C92A2A; }
 .ben-kpis .ben-total { background: #EEF7F0; border-color: #B2DFC0; } .ben-kpis .ben-total b { color: #2B8A3E; }
 .ben-kpis .ben-total.neg { background: #FFF5F5; border-color: #F1AEB5; } .ben-kpis .ben-total.neg b { color: #C92A2A; }
-.ben-graf { width: 100%; height: auto; display: block; }
-.g-rej { stroke: #E4E7EF; stroke-width: 1; } .g-rej.cero { stroke: #AEB6C6; }
-.g-txt { font: 11px system-ui, sans-serif; fill: #6B7588; }
-.g-mes { cursor: pointer; }
-.g-fondo { fill: transparent; } .g-mes:hover .g-fondo { fill: #F1F3F9; } .g-mes.sel .g-fondo { fill: #E8ECFA; }
-.g-mes.sel .g-mes-txt { font-weight: 700; fill: #1F2A80; }
-.g-ing { fill: #2638B0; } .g-gas { fill: #F08C00; }
-.g-ben { fill: none; stroke: #2B8A3E; stroke-width: 2.5; stroke-linejoin: round; pointer-events: none; }
-.g-ben-p { fill: #fff; stroke: #2B8A3E; stroke-width: 2.5; pointer-events: none; } .g-ben-p.neg { stroke: #C92A2A; }
-.ben-leyenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: .82rem; color: var(--apagado); margin: 6px 0 4px; align-items: center; }
-.ben-leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.l-ing { background: #2638B0; } .l-gas { background: #F08C00; } .l-ben { background: #2B8A3E; border-radius: 50% !important; }
+.ben-graf-cab { margin: 6px 0 0; } .ben-graf-cab h3 { margin: 0; }
+.ben-graf { width: 100%; min-height: 320px; margin-bottom: 8px; }
+@media (max-width: 640px) { .ben-graf { min-height: 260px; } }
+.ben-graf .apexcharts-xaxis-label { cursor: pointer; }
+.ben-graf .apexcharts-bar-area, .ben-graf .apexcharts-marker { cursor: pointer; }
+.ben-graf .apexcharts-legend-text { color: var(--tinta) !important; }
 .ben-cols { display: grid; gap: 18px; }
 .ben-tipo { margin-bottom: 10px; font-size: .92rem; }
 .rojo { color: #C92A2A; } .verde { color: #2B8A3E; }

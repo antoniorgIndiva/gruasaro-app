@@ -1,18 +1,18 @@
-import { Component, computed, inject, input, output, signal, effect } from '@angular/core';
+import { Component, ElementRef, OnDestroy, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { DatosService } from '../core/datos.service';
 import { eur, mesLocal } from '../core/util';
 
-interface MesBen { mes: string; ingresos: number; gastos: number; beneficio: number; margen: number | null; }
+interface MesBen { mes: string; ingresos: number | null; gastos: number | null; beneficio: number | null; }
 interface Beneficios {
   mes: string; serie: MesBen[]; actual: MesBen; anterior: MesBen | null;
   por_camion: { vehiculo_id: string | null; nombre: string; portes: number; ingresos: number; gastos: number; beneficio: number }[];
   gastos_por_tipo: { categoria: string; importe: number }[];
 }
 
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const W = 760, H = 270, IZQ = 62, DER = 14, ARR = 16, ABA = 34;
+const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
-/** Ingresos frente a gastos: indicadores del mes, gráfico de 12 meses, beneficio por camión y gastos por tipo. */
+/** Ingresos frente a gastos: indicadores del mes, gráfico de enero a diciembre (ApexCharts), beneficio por camión y gastos por tipo. */
 @Component({
   selector: 'app-beneficios',
   template: `
@@ -20,29 +20,13 @@ const W = 760, H = 270, IZQ = 62, DER = 14, ARR = 16, ABA = 34;
     <section class="panel ben">
       <div class="panel-cab"><h2>Ingresos y gastos</h2><span class="nota">{{ enCurso() ? 'Mes en curso, hasta hoy · ' : '' }}sin IVA</span></div>
       <div class="ben-kpis">
-        <div><span>Ingresos</span><b>{{ eur(d.actual.ingresos) }}</b>@if (d.anterior) { <small [class.sube]="dif('ingresos') >= 0" [class.baja]="dif('ingresos') < 0">{{ flecha('ingresos') }}</small> }</div>
-        <div><span>Gastos</span><b>{{ eur(d.actual.gastos) }}</b>@if (d.anterior) { <small [class.baja]="dif('gastos') > 0" [class.sube]="dif('gastos') <= 0">{{ flecha('gastos') }}</small> }</div>
-        <div class="ben-total" [class.neg]="d.actual.beneficio < 0"><span>Beneficio</span><b>{{ eur(d.actual.beneficio) }}</b>@if (d.anterior) { <small [class.sube]="dif('beneficio') >= 0" [class.baja]="dif('beneficio') < 0">{{ flecha('beneficio') }}</small> }</div>
-        <div><span>Margen</span><b>{{ d.actual.margen == null ? '—' : d.actual.margen.toLocaleString('es-ES') + ' %' }}</b><small>de cada 100 € de portes</small></div>
+        <div><span>Ingresos</span><b>{{ eur(d.actual.ingresos ?? 0) }}</b>@if (d.anterior) { <small [class.sube]="dif('ingresos') >= 0" [class.baja]="dif('ingresos') < 0">{{ flecha('ingresos') }}</small> }</div>
+        <div><span>Gastos</span><b>{{ eur(d.actual.gastos ?? 0) }}</b>@if (d.anterior) { <small [class.baja]="dif('gastos') > 0" [class.sube]="dif('gastos') <= 0">{{ flecha('gastos') }}</small> }</div>
+        <div class="ben-total" [class.neg]="(d.actual.beneficio ?? 0) < 0"><span>Beneficio</span><b>{{ eur(d.actual.beneficio ?? 0) }}</b>@if (d.anterior) { <small [class.sube]="dif('beneficio') >= 0" [class.baja]="dif('beneficio') < 0">{{ flecha('beneficio') }}</small> }</div>
       </div>
 
-      <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" class="ben-graf" role="img" [attr.aria-label]="'Ingresos y gastos de los últimos ' + d.serie.length + ' meses'">
-        @for (t of ejeY(); track t.v) {
-          <line [attr.x1]="IZQ" [attr.x2]="W - DER" [attr.y1]="t.y" [attr.y2]="t.y" class="g-rej" [class.cero]="t.v === 0" />
-          <text [attr.x]="IZQ - 8" [attr.y]="t.y + 4" text-anchor="end" class="g-txt">{{ t.txt }}</text>
-        }
-        @for (b of barras(); track b.mes) {
-          <g class="g-mes" [class.sel]="b.mes === mes()" (click)="elegir.emit(b.mes)">
-            <rect [attr.x]="b.x - 3" [attr.y]="ARR" [attr.width]="b.ancho * 2 + 10" [attr.height]="H - ARR - ABA" class="g-fondo" />
-            <rect [attr.x]="b.x" [attr.y]="b.yi" [attr.width]="b.ancho" [attr.height]="b.hi" rx="3" class="g-ing"><title>{{ b.titulo }}</title></rect>
-            <rect [attr.x]="b.x + b.ancho + 4" [attr.y]="b.yg" [attr.width]="b.ancho" [attr.height]="b.hg" rx="3" class="g-gas"><title>{{ b.titulo }}</title></rect>
-            <text [attr.x]="b.x + b.ancho + 2" [attr.y]="H - 12" text-anchor="middle" class="g-txt g-mes-txt">{{ b.etq }}</text>
-          </g>
-        }
-        <polyline [attr.points]="linea()" class="g-ben" />
-        @for (b of barras(); track b.mes) { <circle [attr.cx]="b.x + b.ancho + 2" [attr.cy]="b.yb" r="4" class="g-ben-p" [class.neg]="b.ben < 0"><title>{{ b.titulo }}</title></circle> }
-      </svg>
-      <div class="ben-leyenda"><span><i class="l-ing"></i>Ingresos (portes)</span><span><i class="l-gas"></i>Gastos</span><span><i class="l-ben"></i>Beneficio</span><span class="nota">Pulsa un mes para verlo</span></div>
+      <div class="fila entre ben-graf-cab"><h3>{{ anio() }} mes a mes</h3><span class="nota">Pulsa un mes para ver su detalle</span></div>
+      <div #grafico class="ben-graf" role="img" [attr.aria-label]="'Ingresos, gastos y beneficio de cada mes de ' + anio()"></div>
 
       <div class="ben-cols">
         <div>
@@ -68,66 +52,84 @@ const W = 760, H = 270, IZQ = 62, DER = 14, ARR = 16, ABA = 34;
     </section>
   } @else if (error()) { <p class="nota">{{ error() }}</p> }`,
 })
-export class BeneficiosComponent {
+export class BeneficiosComponent implements OnDestroy {
   private datos = inject(DatosService);
   mes = input.required<string>();
   elegir = output<string>();
   d = signal<Beneficios | null>(null);
   error = signal('');
-  eur = eur; W = W; H = H; IZQ = IZQ; DER = DER; ARR = ARR; ABA = ABA;
+  eur = eur;
+  private contenedor = viewChild<ElementRef<HTMLElement>>('grafico');
+  private grafico: any = null;
+  private dibujando = 0;
 
-  constructor() { effect(() => { this.cargar(this.mes()); }); }
+  constructor() {
+    effect(() => { this.cargar(this.mes()); });
+    effect(() => { const el = this.contenedor()?.nativeElement, d = this.d(); if (el && d) this.dibujar(el, d); });
+  }
+
+  ngOnDestroy() { this.grafico?.destroy(); this.grafico = null; }
 
   async cargar(mes: string) {
-    try { this.d.set((await this.datos.obtener<Beneficios>(`/api/resumen/beneficios?mes=${mes}&meses=12`, `beneficios:${mes}`)).datos); this.error.set(''); }
+    try { this.d.set((await this.datos.obtener<Beneficios>(`/api/resumen/beneficios?mes=${mes}`, `beneficios:${mes}`)).datos); this.error.set(''); }
     catch { this.error.set('No se han podido cargar los ingresos y gastos.'); }
   }
 
-  /** Los meses sin ningún movimiento al principio no se dibujan (antes de empezar a usar la app). */
-  serie = computed(() => {
-    const s = this.d()?.serie ?? [];
-    const i = s.findIndex(m => m.ingresos || m.gastos);
-    return i < 0 ? s.slice(-3) : s.slice(Math.min(i, Math.max(0, s.length - 3)));
-  });
+  anio = computed(() => this.mes().slice(0, 4));
   enCurso = computed(() => this.mes() === mesLocal());
-
-  private escala = computed(() => {
-    const s = this.serie();
-    const max = Math.max(1, ...s.flatMap(m => [m.ingresos, m.gastos, m.beneficio]));
-    const min = Math.min(0, ...s.map(m => m.beneficio));
-    const paso = this.paso(max - min);
-    const arriba = Math.ceil(max / paso) * paso, abajo = Math.floor(min / paso) * paso;
-    const y = (v: number) => ARR + (arriba - v) / (arriba - abajo) * (H - ARR - ABA);
-    return { y, arriba, abajo, paso };
-  });
-
-  private paso(rango: number) {
-    const bruto = rango / 4, p = Math.pow(10, Math.floor(Math.log10(bruto)));
-    return [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= bruto) ?? bruto;
-  }
-
-  ejeY = computed(() => {
-    const { y, arriba, abajo, paso } = this.escala(); const out = [];
-    for (let v = abajo; v <= arriba + 0.001; v += paso)
-      out.push({ v, y: y(v), txt: Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} mil` : `${Math.round(v)}` });
-    return out;
-  });
-
-  barras = computed(() => {
-    const s = this.serie(); const { y } = this.escala();
-    const hueco = (W - IZQ - DER) / Math.max(1, s.length), ancho = Math.max(4, Math.min(22, hueco / 2 - 6));
-    return s.map((m, i) => {
-      const x = IZQ + i * hueco + (hueco - (ancho * 2 + 4)) / 2;
-      const [a, mm] = m.mes.split('-').map(Number);
-      return { mes: m.mes, x, ancho, yi: y(m.ingresos), hi: Math.max(0, y(0) - y(m.ingresos)), yg: y(m.gastos), hg: Math.max(0, y(0) - y(m.gastos)),
-        yb: y(m.beneficio), ben: m.beneficio, etq: MESES[mm - 1] + (mm === 1 || i === 0 ? ` ${String(a).slice(2)}` : ''),
-        titulo: `${MESES[mm - 1]} ${a}: ingresos ${eur(m.ingresos)}, gastos ${eur(m.gastos)}, beneficio ${eur(m.beneficio)}` };
-    });
-  });
-  linea = computed(() => this.barras().map(b => `${b.x + b.ancho + 2},${b.yb}`).join(' '));
   maxTipo = computed(() => Math.max(0, ...(this.d()?.gastos_por_tipo ?? []).map(g => g.importe)));
 
-  dif(k: 'ingresos' | 'gastos' | 'beneficio') { const d = this.d()!; return d.actual[k] - (d.anterior?.[k] ?? 0); }
+  /** Gráfico de ApexCharts: barras de ingresos y gastos y línea de beneficio, de enero a diciembre. El mes elegido va en color fuerte. */
+  private async dibujar(el: HTMLElement, d: Beneficios) {
+    const turno = ++this.dibujando;
+    const ApexCharts = (await import('apexcharts')).default;
+    if (turno !== this.dibujando) return;
+    const css = getComputedStyle(document.documentElement), v = (n: string, def: string) => css.getPropertyValue(n).trim() || def;
+    const sel = d.serie.findIndex(m => m.mes === this.mes());
+    const tenue = (color: string) => ({ dataPointIndex }: { dataPointIndex: number }) => dataPointIndex === sel ? color : color + '66';
+    const corto = (n: number) => Math.abs(n) >= 1000 ? `${(n / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} mil €` : `${Math.round(n)} €`;
+    const irA = (i: number) => { if (i >= 0 && i < 12 && d.serie[i].ingresos != null) this.elegir.emit(d.serie[i].mes); };
+    const opciones = {
+      chart: {
+        type: 'line', height: 320, fontFamily: 'inherit', foreColor: v('--apagado', '#566570'), toolbar: { show: false }, zoom: { enabled: false },
+        animations: { speed: 350 }, parentHeightOffset: 0,
+        events: {
+          dataPointSelection: (_e: unknown, _c: unknown, cfg: { dataPointIndex: number }) => irA(cfg.dataPointIndex),
+          markerClick: (_e: unknown, _c: unknown, cfg: { dataPointIndex: number }) => irA(cfg.dataPointIndex),
+          xAxisLabelClick: (_e: unknown, _c: unknown, cfg: { labelIndex: number }) => irA(cfg.labelIndex),
+        },
+      },
+      series: [
+        { name: 'Ingresos (portes)', type: 'column', data: d.serie.map(m => m.ingresos) },
+        { name: 'Gastos', type: 'column', data: d.serie.map(m => m.gastos) },
+        { name: 'Beneficio', type: 'line', data: d.serie.map(m => m.beneficio) },
+      ],
+      colors: [tenue('#2638B0'), tenue('#F08C00'), '#2B8A3E'],
+      plotOptions: { bar: { columnWidth: '62%', borderRadius: 4, borderRadiusApplication: 'end' } },
+      stroke: { width: [0, 0, 3], curve: 'monotoneCubic' },
+      markers: { size: [0, 0, 5], strokeWidth: 2, strokeColors: '#2B8A3E', colors: [v('--superficie', '#fff')], hover: { size: 7 } },
+      dataLabels: { enabled: false },
+      xaxis: { categories: MESES, axisBorder: { show: false }, axisTicks: { show: false }, tooltip: { enabled: false } },
+      yaxis: { labels: { formatter: corto }, forceNiceScale: true },
+      grid: { borderColor: v('--linea', '#D2D9DB'), strokeDashArray: 3, padding: { left: 8, right: 8 } },
+      legend: { position: 'top', horizontalAlign: 'left', fontSize: '13px', markers: { size: 6, shape: 'circle', fillColors: ['#2638B0', '#F08C00', '#2B8A3E'] }, itemMargin: { horizontal: 10 } },
+      responsive: [{ breakpoint: 640, options: {
+        chart: { height: 260 }, plotOptions: { bar: { columnWidth: '80%', borderRadius: 2 } }, markers: { size: [0, 0, 3] },
+        xaxis: { labels: { formatter: (m: string) => m?.charAt(0) ?? '' } },
+        yaxis: { labels: { formatter: (n: number) => Math.abs(n) >= 1000 ? `${Math.round(n / 1000)}k` : `${Math.round(n)}` } },
+        legend: { fontSize: '12px', itemMargin: { horizontal: 6 } } } }],
+      tooltip: { shared: true, intersect: false, theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+        x: { formatter: (_: unknown, o: { dataPointIndex: number }) => `${MESES_LARGOS[o.dataPointIndex]} ${this.anio()}` },
+        y: { formatter: (n: number | null) => n == null ? 'Sin datos' : eur(n) } },
+      states: { active: { filter: { type: 'none' } } },
+      noData: { text: 'Sin datos' },
+    };
+    if (this.grafico) { await this.grafico.updateOptions(opciones, true, true); return; }
+    this.grafico = new ApexCharts(el, opciones);
+    await this.grafico.render();
+  }
+
+  dif(k: 'ingresos' | 'gastos' | 'beneficio') { const d = this.d()!; return (d.actual[k] ?? 0) - (d.anterior?.[k] ?? 0); }
   flecha(k: 'ingresos' | 'gastos' | 'beneficio') {
     const d = this.d()!, a = d.anterior?.[k] ?? 0, dif = this.dif(k);
     const pct = a ? Math.round(100 * dif / Math.abs(a)) : null;

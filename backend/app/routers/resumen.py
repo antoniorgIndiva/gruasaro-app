@@ -77,26 +77,27 @@ def resumen(mes: str | None = None, _: Usuario = Depends(con_rol(*GESTION)), db:
 
 
 @router.get("/beneficios")
-def beneficios(mes: str | None = None, meses: int = 12, _: Usuario = Depends(con_rol("encargado")), db: Session = Depends(get_db)):
-    """Ingresos (portes hechos, sin IVA) frente a gastos (sin IVA) por mes, y el detalle del mes por camión y por tipo de gasto.
-    Solo el encargado: la oficina no ve los gastos."""
+def beneficios(mes: str | None = None, _: Usuario = Depends(con_rol("encargado")), db: Session = Depends(get_db)):
+    """Ingresos (portes hechos, sin IVA) frente a gastos (sin IVA) de cada mes del año del mes pedido (enero a diciembre),
+    y el detalle del mes por camión y por tipo de gasto. Solo el encargado: la oficina no ve los gastos."""
     hoy = fecha_local(datetime.now(timezone.utc))
     mes = mes or hoy.strftime("%Y-%m")
     y, m = (int(x) for x in mes.split("-"))
-    meses = max(1, min(meses, 24))
     base = lambda g: float(g.total) / (1 + float(g.iva_pct or 0) / 100)
+    actual_hoy = hoy.strftime("%Y-%m")
 
-    serie = []
-    for i in range(meses - 1, -1, -1):
-        yy, mm = y, m - i
-        while mm <= 0:
-            mm += 12; yy -= 1
+    def datos_mes(yy: int, mm: int) -> dict:
         clave = f"{yy}-{mm:02d}"
+        if clave > actual_hoy:  # meses que aún no han llegado: sin datos
+            return {"mes": clave, "ingresos": None, "gastos": None, "beneficio": None}
         ini, fin = date(yy, mm, 1), date(yy, mm, calendar.monthrange(yy, mm)[1])
         ingresos = sum(float(a.importe) for a in db.scalars(select(Albaran).where(Albaran.fecha >= ini, Albaran.fecha <= fin)).all())
         gastos = sum(base(g) for g in gastos_mes(db, clave))
-        serie.append({"mes": clave, "ingresos": round(ingresos, 2), "gastos": round(gastos, 2), "beneficio": round(ingresos - gastos, 2),
-                      "margen": round(100 * (ingresos - gastos) / ingresos, 1) if ingresos else None})
+        return {"mes": clave, "ingresos": round(ingresos, 2), "gastos": round(gastos, 2), "beneficio": round(ingresos - gastos, 2)}
+
+    serie = [datos_mes(y, mm) for mm in range(1, 13)]
+    actual = serie[m - 1]
+    anterior = serie[m - 2] if m > 1 else datos_mes(y - 1, 12)
 
     ini, fin = date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
     albs = db.scalars(select(Albaran).where(Albaran.fecha >= ini, Albaran.fecha <= fin)).all()
@@ -115,7 +116,5 @@ def beneficios(mes: str | None = None, meses: int = 12, _: Usuario = Depends(con
     por_tipo: dict[str, float] = {}
     for g in gs:
         por_tipo[g.categoria] = por_tipo.get(g.categoria, 0) + base(g)
-    actual = serie[-1]
-    anterior = serie[-2] if len(serie) > 1 else None
     return {"mes": mes, "serie": serie, "actual": actual, "anterior": anterior, "por_camion": por_camion,
             "gastos_por_tipo": sorted(({"categoria": k, "importe": round(v, 2)} for k, v in por_tipo.items()), key=lambda x: -x["importe"])}

@@ -226,9 +226,10 @@ def test_pdf_control_cobros(client, escena):
 
 
 def test_beneficios(client, escena):
-    r = client.get(f"/api/resumen/beneficios?mes={date.today():%Y-%m}&meses=3", headers=escena["he"])
+    r = client.get(f"/api/resumen/beneficios?mes={date.today():%Y-%m}", headers=escena["he"])
     assert r.status_code == 200
     d = r.json()
-    assert len(d["serie"]) == 3 and d["actual"]["mes"] == f"{date.today():%Y-%m}"
+    assert len(d["serie"]) == 12 and d["serie"][0]["mes"].endswith("-01") and d["actual"]["mes"] == f"{date.today():%Y-%m}"
+    assert "margen" not in d["actual"]
     assert d["actual"]["beneficio"] == round(d["actual"]["ingresos"] - d["actual"]["gastos"], 2)
     assert client.get("/api/resumen/beneficios", headers=escena["hc"]).status_code == 403
