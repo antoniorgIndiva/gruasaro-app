@@ -7,7 +7,8 @@ import { ArchivosService } from '../core/archivos.service';
 import { DatosService } from '../core/datos.service';
 import { MaestrosService } from '../core/maestros.service';
 import { Albaran, Factura } from '../core/modelos';
-import { diaLocal, diasHasta, eur, fechaCorta, fechaLarga, mesLocal, rangoMes, textoError } from '../core/util';
+import { conceptoAuto, diaLocal, diasHasta, eur, fechaCorta, fechaLarga, mesLocal, rangoMes, textoError } from '../core/util';
+import { AlbaranFormComponent } from '../comun/albaran-form.component';
 
 type Filtro = 'pendientes' | 'vencidas' | 'cobradas' | 'todas';
 interface Linea { a: Albaran; incluir: boolean; importe: number; descripcion: string; }
@@ -16,7 +17,7 @@ import { SelectorMesComponent } from '../comun/selector-mes.component';
 import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-facturas',
-  imports: [FormsModule, DesplegableComponent, SelectorMesComponent],
+  imports: [FormsModule, DesplegableComponent, SelectorMesComponent, AlbaranFormComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">Facturas</h1><button class="btn primario" (click)="abrirNueva()">Nueva factura</button></div>
   <div class="aviso" style="margin-bottom:12px">Facturación sin Verifactu todavía: no usar con clientes reales hasta conectarla.</div>
@@ -50,14 +51,25 @@ import { mesLocal as mesActualSM } from '../core/util';
       <div class="hoja-cab"><h2>Nueva factura</h2><button class="x" (click)="nueva.set(false)" aria-label="Cerrar">✕</button></div>
       <div class="dos">
         <label class="campo"><span>Cliente</span><app-desplegable [(ngModel)]="clienteId" (ngModelChange)="cargarLineas()" [opciones]="m.opcClientes()" vacio="Elige cliente" etiqueta="Cliente" /></label>
-        <div class="campo"><span>Mes de los portes</span><app-selector-mes [mes]="mesFactura" (mesChange)="mesFactura = $event; cargarLineas()" [max]="mesActual" /></div>
+        <label class="campo"><span>Portes hasta el día</span><input type="date" [(ngModel)]="hasta" (ngModelChange)="cargarLineas()" [max]="hoy">
+          <small>Entran todos los portes sin facturar del cliente hasta ese día, también los de meses anteriores.</small></label>
       </div>
-      @if (clienteId && !lineas().length) { <p class="nota">Este cliente no tiene portes sin facturar en ese mes.</p> }
+      @if (clienteId && !lineas().length) { <p class="nota">Este cliente no tiene portes sin facturar hasta ese día.</p> }
       @for (l of lineas(); track l.a.id) {
-        <label class="linea"><input type="checkbox" [(ngModel)]="l.incluir" (ngModelChange)="recalcular()">
-          <span class="crece nota">{{ l.descripcion }} @if (!l.a.con_firma) { <span class="pill aviso-p">Sin firma</span> }</span>
-          <input type="number" step="0.01" min="0" [(ngModel)]="l.importe" (ngModelChange)="recalcular()" aria-label="Importe"></label>
+        <div class="linea fac-linea" [class.fuera]="!l.incluir">
+          <div class="crece">
+            <div class="nota"><b>{{ fechaCorta(l.a.fecha) }}{{ l.a.numero ? ' · nº ' + l.a.numero : '' }}</b> {{ l.descripcion }}</div>
+            <div class="nota">{{ l.a.chasis ? 'Chasis ' + l.a.chasis : 'Sin nº de chasis' }}@if (!l.a.con_firma) { <span class="pill aviso-p">Sin firma</span> }</div>
+            <div class="fac-acc">
+              <button type="button" class="enlace nota" (click)="editando.set(l.a)">Editar</button>
+              @if (l.incluir) { <button type="button" class="enlace nota peligro-txt" (click)="l.incluir = false; recalcular()">Quitar de esta factura</button> }
+              @else { <button type="button" class="enlace nota" (click)="l.incluir = true; recalcular()">Volver a incluir</button> }
+            </div>
+          </div>
+          <input type="number" step="0.01" min="0" [(ngModel)]="l.importe" (ngModelChange)="recalcular()" [disabled]="!l.incluir" aria-label="Importe">
+        </div>
       }
+      @if (fuera()) { <p class="nota">{{ fuera() }} {{ fuera() === 1 ? 'porte quitado: queda' : 'portes quitados: quedan' }} sin facturar y saldrán en la próxima factura.</p> }
       @if (lineas().length) {
         <div class="totales"><div><span>Base imponible</span><span>{{ eur(calc().base) }}</span></div>
           <div><span>IVA {{ calc().ivaPct }}%</span><span>{{ eur(calc().iva) }}</span></div>
@@ -69,6 +81,7 @@ import { mesLocal as mesActualSM } from '../core/util';
       <button class="btn primario bloque" [disabled]="!calc().n || emitiendo()" (click)="emitir()">Emitir factura</button>
     </div></div>
   }
+  @if (editando(); as a) { <div class="encima-todo"><app-albaran-form [albaran]="a" (cerrar)="editando.set(null); $event && cargarLineas()" /></div> }
 
   @if (ver(); as f) {
     <div class="hoja-fondo"><div class="hoja">
@@ -112,7 +125,9 @@ export class FacturasComponent {
   filtros: [Filtro, string][] = [['pendientes', 'Pendientes'], ['vencidas', 'Vencidas'], ['cobradas', 'Cobradas'], ['todas', 'Todas']];
   facturas = signal<Factura[]>([]); filtro = signal<Filtro>('pendientes');
   ver = signal<Factura | null>(null); nueva = signal(false); error = signal(''); emitiendo = signal(false);
-  clienteId = ''; mesFactura = mesLocal(); lineas = signal<Linea[]>([]);
+  clienteId = ''; hoy = diaLocal(); hasta = diaLocal(); lineas = signal<Linea[]>([]);
+  editando = signal<Albaran | null>(null);
+  fuera = computed(() => { this.calc(); return this.lineas().filter(l => !l.incluir).length; });
   calc = signal({ base: 0, iva: 0, ret: 0, total: 0, ivaPct: 21, retPct: 0, n: 0 });
 
   pendientes = computed(() => this.facturas().filter(f => f.estado === 'emitida' && !f.rectificativa));
@@ -137,14 +152,14 @@ export class FacturasComponent {
   }
   clase(f: Factura) { return f.estado === 'cobrada' ? 'pill ok' : f.estado !== 'emitida' || f.rectificativa ? 'pill' : (diasHasta(f.vencimiento) ?? 0) < 0 ? 'pill malo' : 'pill aviso-p'; }
 
-  abrirNueva() { this.error.set(''); this.clienteId = ''; this.mesFactura = mesLocal(); this.lineas.set([]); this.recalcular(); this.nueva.set(true); }
+  abrirNueva() { this.error.set(''); this.clienteId = ''; this.hoy = diaLocal(); this.hasta = this.hoy; this.lineas.set([]); this.recalcular(); this.nueva.set(true); }
   async cargarLineas() {
-    if (!this.clienteId || !this.mesFactura) { this.lineas.set([]); this.recalcular(); return; }
-    const [d, h] = rangoMes(this.mesFactura);
+    if (!this.clienteId || !this.hasta) { this.lineas.set([]); this.recalcular(); return; }
+    const quitados = new Set(this.lineas().filter(l => !l.incluir).map(l => l.a.id));
     try {
-      const l = await firstValueFrom(this.http.get<Albaran[]>(`/api/albaranes?cliente_id=${this.clienteId}&sin_facturar=true&desde=${d}&hasta=${h}`));
-      this.lineas.set(l.sort((a, b) => a.fecha.localeCompare(b.fecha)).map(a => ({ a, incluir: true, importe: +a.importe,
-        descripcion: `${fechaCorta(a.fecha)}: ${a.maquina || 'Maquinaria'}${a.origen ? ', ' + a.origen : ''}${a.destino ? ' a ' + a.destino : ''}` })));
+      const l = await firstValueFrom(this.http.get<Albaran[]>(`/api/albaranes?cliente_id=${this.clienteId}&sin_facturar=true&hasta=${this.hasta}`));
+      this.lineas.set(l.sort((a, b) => a.fecha.localeCompare(b.fecha)).map(a => ({ a, incluir: !quitados.has(a.id), importe: +a.importe,
+        descripcion: a.concepto || conceptoAuto(a) })));
     } catch (e) { this.error.set(textoError(e)); }
     this.recalcular();
   }

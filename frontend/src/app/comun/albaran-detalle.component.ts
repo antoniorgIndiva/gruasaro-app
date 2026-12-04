@@ -31,6 +31,7 @@ import { eur, fechaLarga, rutaTxt, textoError, conceptoAuto } from '../core/util
           <dt>Máquina</dt><dd>{{ a().maquina || '—' }}</dd>
           <dt>C.T.R.</dt><dd>{{ a().ctr || '—' }}</dd>
           <dt>MAQ.</dt><dd>{{ a().maq || '—' }}</dd>
+          <dt>Nº chasis</dt><dd>{{ a().chasis || '—' }}</dd>
           <dt>Carga y descarga</dt><dd>{{ ruta(a()) }}</dd>
           <dt>Km / espera</dt><dd>{{ a().km || 0 }} km{{ a().horas_espera ? ', ' + a().horas_espera + ' h de espera' : '' }}</dd>
           <dt>Conductor</dt><dd>{{ m.nombreUsuario(a().conductor_id) }}</dd>

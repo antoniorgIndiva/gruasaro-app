@@ -293,6 +293,7 @@ class PorteIn(Base_):
     destino: str | None = Field(None, max_length=200)
     importe: float | None = Field(None, ge=0)
     concepto: str | None = Field(None, max_length=600)
+    chasis: str | None = Field(None, max_length=40)
     notas: str | None = None
     emitir_deca: bool = False
 
@@ -314,6 +315,7 @@ class PorteOut(Base_):
     destino: str | None
     importe: float | None
     concepto: str | None = None
+    chasis: str | None = None
     notas: str | None
     estado: str
     inicio: datetime | None
@@ -341,6 +343,7 @@ class AlbaranIn(Base_):
     origen: str | None = Field(None, max_length=200)
     destino: str | None = Field(None, max_length=200)
     concepto: str | None = Field(None, max_length=600)
+    chasis: str | None = Field(None, max_length=40)
     km: float = Field(0, ge=0, le=5000)
     horas_espera: float = Field(0, ge=0, le=48)
     importe: float | None = Field(None, ge=0)         # lo pone el conductor
@@ -367,6 +370,7 @@ class AlbaranEdit(Base_):
     origen: str | None = Field(None, max_length=200)
     destino: str | None = Field(None, max_length=200)
     concepto: str | None = Field(None, max_length=600)
+    chasis: str | None = Field(None, max_length=40)
     km: float = Field(0, ge=0, le=5000)
     horas_espera: float = Field(0, ge=0, le=48)
     importe: float | None = Field(None, ge=0)
@@ -397,6 +401,7 @@ class AlbaranOut(Base_):
     origen: str | None
     destino: str | None
     concepto: str | None = None
+    chasis: str | None = None
     km: float
     horas_espera: float
     importe: float

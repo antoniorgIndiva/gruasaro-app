@@ -123,7 +123,7 @@ export interface Empresa {
 }
 
 export interface Porte {
-  concepto?: string | null;
+  concepto?: string | null; chasis?: string | null;
   id: string; fecha: string; hora: string | null; conductor_id: string; vehiculo_id: string | null; cliente_id: string;
   tipo: TipoServicio; maquina: string | null; ctr: string | null; maq: string | null; origen: string | null; destino: string | null;
   importe: number | null; notas: string | null; estado: 'pendiente' | 'encurso' | 'hecho' | 'anulado'; inicio: string | null;
@@ -131,7 +131,7 @@ export interface Porte {
 }
 
 export interface Albaran {
-  concepto?: string | null;
+  concepto?: string | null; chasis?: string | null;
   id: string; numero: number | null; fecha: string; hora: string | null; conductor_id: string; vehiculo_id: string | null;
   jornada_id: string | null; porte_id: string | null; cliente_id: string; tipo: TipoServicio; maquina: string | null;
   ctr: string | null; maq: string | null; origen: string | null; destino: string | null; km: number; horas_espera: number;

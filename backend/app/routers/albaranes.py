@@ -80,6 +80,8 @@ def crear(d: AlbaranIn, response: Response, u: Usuario = Depends(usuario_actual)
                 conductor_id=conductor_id, fecha=fecha, importe=round(d.importe or 0, 2), importe_manual=True, fotos=[])
     if porte and not (a.concepto or "").strip() and porte.concepto:
         a.concepto = porte.concepto                    # el concepto planificado en la agenda pasa al albarán
+    if porte and not (a.chasis or "").strip() and porte.chasis:
+        a.chasis = porte.chasis
     carpeta = f"albaranes/{fecha:%Y/%m}/{d.id}"
     if d.firma:
         a.firma = archivos.guardar(carpeta, "firma", d.firma)
@@ -115,7 +117,7 @@ def editar(aid: uuid.UUID, d: AlbaranEdit, u: Usuario = Depends(usuario_actual),
             a.conductor_id = d.conductor_id
         if d.fecha:
             a.fecha = d.fecha
-    for k in ("hora", "vehiculo_id", "cliente_id", "tipo", "maquina", "ctr", "maq", "origen", "destino", "concepto",
+    for k in ("hora", "vehiculo_id", "cliente_id", "tipo", "maquina", "ctr", "maq", "chasis", "origen", "destino", "concepto",
               "km", "horas_espera", "receptor", "receptor_dni", "observaciones"):
         setattr(a, k, getattr(d, k))
     if d.importe is not None:
@@ -180,7 +182,7 @@ def pdf(aid: uuid.UUID, u: Usuario = Depends(usuario_actual), db: Session = Depe
     cli = {k: getattr(c, k) for k in ("nombre", "cif", "direccion", "poblacion", "cp", "telefono", "email")}
     datos = {"numero": a.numero, "fecha": a.fecha, "hora": a.hora, "ma": (v.matricula or v.nombre) if v else "",
              "concepto": concepto(a) + (f". {a.observaciones}" if a.observaciones else ""), "km": float(a.km or 0),
-             "importe": float(a.importe), "ctr": a.ctr, "maq": a.maq, "origen": a.origen, "destino": a.destino,
+             "importe": float(a.importe), "ctr": a.ctr, "maq": a.maq, "chasis": a.chasis, "origen": a.origen, "destino": a.destino,
              "receptor": a.receptor, "receptor_dni": a.receptor_dni, "conductor": cond.nombre if cond else None}
     contenido = pdf_albaran(datos, emisor, cli, e.logo if e else None, archivos.leer(a.firma))
     nombre = f"albaran-{a.numero}.pdf"
