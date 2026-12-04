@@ -8,11 +8,12 @@ import { SincroService } from '../core/sincro.service';
 import { comprimirImagen, diaLocal, eur, textoError, uuid, conceptoAuto } from '../core/util';
 import { ClienteSelectComponent } from './cliente-select.component';
 import { FirmaComponent } from './firma.component';
+import { VisorFotosComponent } from './visor-fotos.component';
 
 /** Albarán digital: se guarda en el móvil y se envía solo (también sin cobertura). */
 @Component({
   selector: 'app-albaran-form',
-  imports: [FormsModule, DesplegableComponent, FirmaComponent, ClienteSelectComponent],
+  imports: [FormsModule, DesplegableComponent, FirmaComponent, ClienteSelectComponent, VisorFotosComponent],
   template: `
   <div class="hoja-fondo">
     <form class="hoja" (ngSubmit)="guardar()">
@@ -60,8 +61,10 @@ import { FirmaComponent } from './firma.component';
       <div class="campo"><span>Fotos de la máquina</span>
         <label class="btn" style="display:inline-flex;align-items:center">Hacer o añadir fotos
           <input type="file" accept="image/*" capture="environment" multiple class="oculto" (change)="fotosElegidas($event)"></label>
-        <div class="fotos">@for (src of fotos(); track $index) { <img [src]="src" alt="Foto {{ $index + 1 }}" (click)="quitarFoto($index)"> }</div>
-        <small>Hasta 3. Prueba del estado de la máquina al cargar o descargar. Toca una foto para quitarla.</small>
+        <div class="fotos">@for (src of fotos(); track $index) {
+          <button type="button" class="foto-mini" (click)="verFoto.set($index)" [attr.aria-label]="'Ver foto ' + ($index + 1)"><img [src]="src" alt=""></button> }</div>
+        <small>Hasta 3. Prueba del estado de la máquina al cargar o descargar. Toca una foto para verla en grande o eliminarla.</small>
+        <app-visor-fotos [fotos]="fotos()" [(indice)]="verFoto" [borrable]="true" (borrar)="quitarFoto($event)" />
       </div>
       <div class="dos">
         <label class="campo"><span>Receptor</span><input name="rec" [(ngModel)]="f.receptor" placeholder="Quien recibe o entrega"></label>
@@ -92,6 +95,7 @@ export class AlbaranFormComponent implements OnInit {
     conductor_id: '', vehiculo_id: '', fecha: diaLocal(),
   };
   fotos = signal<string[]>([]);
+  verFoto = signal<number | null>(null);
   error = signal(''); guardando = signal(false);
 
   ngOnInit() {

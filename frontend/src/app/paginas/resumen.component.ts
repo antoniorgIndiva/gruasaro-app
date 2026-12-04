@@ -21,7 +21,7 @@ import { mesLocal as mesActualSM } from '../core/util';
       <div class="kpi"><b>{{ eur(r.pendiente_cobro.importe) }}</b><span>pendiente de cobro{{ r.pendiente_cobro.vencidas ? ', ' + r.pendiente_cobro.vencidas + ' vencidas' : '' }}</span></div>
       <div class="kpi"><b>{{ eur(r.servicios_mes.importe) }}</b><span>en {{ r.servicios_mes.albaranes }} portes este mes</span></div>
       @if (auth.encargado()) {
-        <div class="kpi"><b>{{ r.km_mes.toLocaleString('es-ES') }}</b><span>km en jornadas cerradas</span></div>
+        <div class="kpi"><b>{{ r.km_mes.toLocaleString('es-ES') }}</b><span>km recorridos</span></div>
         <div class="kpi"><b>{{ eur(r.gastos_mes) }}</b><span>gastos del mes</span></div>
       }
     </div>

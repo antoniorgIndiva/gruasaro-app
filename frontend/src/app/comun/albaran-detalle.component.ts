@@ -1,3 +1,4 @@
+import { VisorFotosComponent } from './visor-fotos.component';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -10,7 +11,7 @@ import { eur, fechaLarga, rutaTxt, textoError, conceptoAuto } from '../core/util
 
 @Component({
   selector: 'app-albaran-detalle',
-  imports: [RecorridoComponent],
+  imports: [VisorFotosComponent, RecorridoComponent],
   template: `
   <div class="hoja-fondo" (click)="fondo($event)">
     <div class="hoja">
@@ -35,7 +36,9 @@ import { eur, fechaLarga, rutaTxt, textoError, conceptoAuto } from '../core/util
           <dt>Importe</dt><dd><b>{{ eur(a().importe) }}</b> <span class="nota">{{ a().importe_manual ? 'pactado' : 'según tarifa' }}</span></dd>
         </dl>
         @if (a().observaciones) { <p><b>Observaciones:</b> {{ a().observaciones }}</p> }
-        @if (fotos().length) { <div class="fotos">@for (f of fotos(); track $index) { <a [href]="f" target="_blank"><img [src]="f" alt="Foto {{ $index + 1 }}"></a> }</div> }
+        @if (fotos().length) { <div class="fotos">@for (f of fotos(); track $index) {
+          <button type="button" class="foto-mini" (click)="verFoto.set($index)" [attr.aria-label]="'Ver foto ' + ($index + 1)"><img [src]="f" alt=""></button> }</div>
+          <app-visor-fotos [fotos]="fotos()" [(indice)]="verFoto" /> }
         @if (firma()) { <h3>Firma</h3><img class="firma-img" [src]="firma()" alt="Firma del receptor"> }
       </div>
       @if (!a().pendiente) {
@@ -71,6 +74,7 @@ export class AlbaranDetalleComponent implements OnInit, OnDestroy {
   a = input.required<Albaran>();
   cerrar = output<boolean>();
   tipos = TIPOS_SERVICIO; eur = eur; fechaLarga = fechaLarga; ruta = rutaTxt;
+  verFoto = signal<number | null>(null);
   fotos = signal<string[]>([]); firma = signal<string | null>(null);
   armado = signal(false); error = signal('');
 

@@ -1,3 +1,4 @@
+import { VisorFotosComponent } from '../comun/visor-fotos.component';
 import { DesplegableComponent } from '../comun/desplegable.component';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -24,7 +25,7 @@ import { SelectorMesComponent } from '../comun/selector-mes.component';
 import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-gastos',
-  imports: [FormsModule, DesplegableComponent, SelectorMesComponent],
+  imports: [FormsModule, DesplegableComponent, SelectorMesComponent, VisorFotosComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">{{ gestion ? 'Gastos' : 'Mis gastos' }}</h1><button class="btn primario" (click)="abrir()">Añadir gasto</button></div>
   <div class="fila envuelve">
@@ -73,7 +74,8 @@ import { mesLocal as mesActualSM } from '../core/util';
           <label class="btn">{{ f.foto ? 'Cambiar foto' : 'Hacer o añadir foto' }}<input type="file" accept="image/*" capture="environment" class="oculto" (change)="foto($event)"></label>
           @if (f.foto) { <button type="button" class="btn" (click)="leerTicket()" [disabled]="leyendo()">{{ leyendo() ? 'Leyendo…' : 'Rellenar con la foto' }}</button> }
         </div>
-        @if (f.foto) { <div class="fotos"><a [href]="f.foto" target="_blank" title="Ver en grande"><img [src]="f.foto" alt="Ticket" class="ticket-img"></a></div> }
+        @if (f.foto) { <div class="fotos"><button type="button" class="foto-mini" (click)="verFoto.set(0)" aria-label="Ver la foto del ticket"><img [src]="f.foto" alt="" class="ticket-img"></button></div>
+          <app-visor-fotos [fotos]="[f.foto]" [(indice)]="verFoto" [borrable]="!$any(f).fotoExistente" (borrar)="quitarFotoTicket()" /> }
       </div>
       <div class="dos">
         <label class="campo"><span>Fecha</span><input name="f" type="date" [(ngModel)]="f.fecha" required></label>
@@ -136,12 +138,15 @@ export class GastosComponent {
     this.error.set(''); this.armado.set(false);
     const yo = this.auth.usuario()?.id ?? '';
     this.form.set({ id: g?.id, fecha: g?.fecha ?? diaLocal(), categoria: g?.categoria ?? 'Gasoil', total: g ? +g.total : null, iva_pct: g ? +g.iva_pct : 21,
-      vehiculo_id: g?.vehiculo_id ?? this.t.jornada()?.vehiculo_id ?? this.m.camionDe(yo),
+      vehiculo_id: g?.vehiculo_id ?? (this.m.fichajes() ? this.t.jornada()?.vehiculo_id : null) ?? this.m.camionDe(yo),
       conductor_id: g?.conductor_id ?? (this.m.conductores().some(u => u.id === yo) ? yo : ''), proveedor: g?.proveedor ?? '', num_factura: g?.num_factura ?? '',
       pago: g?.pago ?? '', notas: g?.notas ?? '', foto: null });
     if (!g) this.cambiaTipo(this.form()!, 'Gasoil');
     if (g?.con_foto) { const u = await this.arch.blob(`/api/gastos/${g.id}/foto`).then(b => new Promise<string>(r => { const fr = new FileReader(); fr.onload = () => r(fr.result as string); fr.readAsDataURL(b); })).catch(() => null); this.form.update(f => f && { ...f, foto: u, fotoExistente: true } as any); }
   }
+  verFoto = signal<number | null>(null);
+  quitarFotoTicket() { this.form.update(f => f && { ...f, foto: null }); }
+
   async foto(ev: Event) {
     const inp = ev.target as HTMLInputElement; const file = inp.files?.[0]; inp.value = ''; if (!file) return;
     try { const d = await comprimirImagen(file, 1400, 0.7); this.form.update(f => f && { ...f, foto: d, fotoExistente: false } as any); } catch { alert('No se ha podido leer la foto'); }

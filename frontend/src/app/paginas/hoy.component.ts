@@ -51,7 +51,7 @@ interface FichaEquipo {
       <div class="kpi"><b>{{ hechos(portesHoy()) }} de {{ portesActivos().length }}</b><span>portes hechos hoy{{ enCurso().length ? ', ' + enCurso().length + ' en curso' : '' }}{{ sinDeca() ? ', ' + sinDeca() + ' sin DeCA' : '' }}</span></div>
       <div class="kpi"><b>{{ eur(suma(albaranesHoy())) }}</b><span>en {{ albaranesHoy().length }} {{ albaranesHoy().length === 1 ? 'porte hecho' : 'portes hechos' }} hoy{{ sinFirma() ? ', ' + sinFirma() + ' sin firma' : '' }}</span></div>
       @if (m.fichajes()) { <div class="kpi"><b>{{ trabajando() }} de {{ plantilla() }}</b><span>personas trabajando ahora</span></div> }
-      @else { <div class="kpi"><b>{{ enJornada() }} de {{ plantilla() }}</b><span>conductores con la jornada empezada</span></div> }
+      @else { <div class="kpi"><b>{{ conPortes() }} de {{ plantilla() }}</b><span>conductores con portes hoy</span></div> }
     </div>
   }
 
@@ -119,7 +119,7 @@ interface FichaEquipo {
   <aside class="hoy-lateral">
   @if (auth.conductor()) {
     <div class="o-yo">
-    @if (auth.gestion()) { <h3 class="lat-tit">Mi jornada</h3> }
+    @if (auth.gestion()) { <h3 class="lat-tit">{{ m.fichajes() ? 'Mi jornada' : 'Mis portes' }}</h3> }
     @if (misAvisos().length) { <div class="aviso">{{ misAvisos() }}</div> }
 
     @if (m.fichajes()) {
@@ -141,6 +141,9 @@ interface FichaEquipo {
     </section>
     }
 
+    @if (!m.fichajes()) {
+      <button class="btn primario bloque nuevo-porte" (click)="nuevoAlbaran(null)">Nuevo porte</button>
+    } @else {
     @if (t.jornada(); as j) {
       <section class="tarjeta jornada">
         <div class="fila entre">
@@ -159,6 +162,7 @@ interface FichaEquipo {
         <p class="nota">Elige el camión: los kilómetros de salida se rellenan solos.</p>
         <button class="btn primario bloque" (click)="abrirInicio()">Empezar jornada</button>
       </section>
+    }
     }
 
     @if (misPortes().length) {
@@ -207,7 +211,7 @@ interface FichaEquipo {
             <div class="columna"><b class="importe">{{ eur(a.importe) }}</b>
               @if (a.pendiente || !a.con_firma) { <span class="pill aviso-p">{{ a.pendiente ? 'Sin enviar' : 'Sin firma' }}</span> }</div>
           </button> }</div>
-      } @else { <p class="nota">{{ t.jornada() ? 'Cuando termines una carga o descarga, regístrala con fotos y la firma del receptor.' : 'Empieza la jornada para hacer albaranes.' }}</p> }
+      } @else { <p class="nota">{{ t.jornada() || !m.fichajes() ? 'Cuando termines una carga o descarga, regístrala con fotos y la firma del receptor.' : 'Empieza la jornada para hacer albaranes.' }}</p> }
     }
     </div>
   }
@@ -329,7 +333,7 @@ interface FichaEquipo {
     </div>
   }
 
-  @if (formAlbaran()) { <app-albaran-form [porte]="porteAlbaran()" [jornada]="t.jornada()" (cerrar)="albaranCerrado($event)" /> }
+  @if (formAlbaran()) { <app-albaran-form [porte]="porteAlbaran()" [jornada]="m.fichajes() ? t.jornada() : null" (cerrar)="albaranCerrado($event)" /> }
   @if (detalle(); as a) { <app-albaran-detalle [a]="a" (cerrar)="detalle.set(null); $event && cargar()" /> }
   @if (decaVer(); as p) { <app-deca [porte]="p" (cerrar)="decaVer.set(null)" /> }
   `,
@@ -414,6 +418,8 @@ export class HoyComponent implements OnDestroy {
   sinFirma = computed(() => this.albaranesHoy().filter(a => !a.con_firma).length);
   plantilla = computed(() => this.m.usuarios().filter(u => u.activo && u.roles.includes('conductor')).length);
   trabajando = computed(() => Object.values(this.estados()).filter(e => e.estado === 'trabajando').length);
+  conPortes = computed(() => new Set([...this.portesHoy().filter(p => p.estado !== 'anulado').map(p => p.conductor_id),
+    ...this.albaranesHoy().map(a => a.conductor_id)]).size);
   enJornada = computed(() => new Set(this.jornadasHoy().filter(j => !j.fin).map(j => j.usuario_id)).size);
   kpiCamiones = computed(() => {
     const c = this.camiones();
@@ -421,8 +427,8 @@ export class HoyComponent implements OnDestroy {
       const n = c.filter(x => x.contacto && (x.velocidad ?? 0) > 3).length;
       return { valor: `${n} de ${c.length}`, texto: n === 1 ? 'camión en marcha ahora' : 'camiones en marcha ahora' };
     }
-    const n = this.jornadasHoy().filter(j => !j.fin).length;
-    return { valor: `${n}`, texto: n === 1 ? 'camión con jornada abierta' : 'camiones con jornada abierta' };
+    const n = new Set(this.portesHoy().filter(p => p.estado === 'encurso' && p.vehiculo_id).map(p => p.vehiculo_id)).size;
+    return { valor: `${n}`, texto: n === 1 ? 'camión en un porte ahora' : 'camiones en un porte ahora' };
   });
   camionesOrden = computed(() => [...this.camiones()].sort((a, b) =>
     this.rango(b) - this.rango(a) || (a.nombre ?? a.matricula).localeCompare(b.nombre ?? b.matricula, 'es', { numeric: true })));
@@ -515,13 +521,14 @@ export class HoyComponent implements OnDestroy {
             ? (e.desde ? `Salida a las ${hhmm(e.desde)}, ${minutos(e.minutos_hoy)}` : 'Todavía no ha fichado')
             : `Desde las ${hhmm(e.desde)}. Lleva ${minutos(e.minutos_hoy)} hoy`;
         } else {
-          // Sin fichajes, el estado sale de la jornada con el camión
-          const abierta = js.find(j => !j.fin), cerrada = js.find(j => j.fin);
-          estado = abierta ? 'trabajando' : 'fuera';
-          etiqueta = abierta ? 'En jornada' : cerrada ? 'Ha terminado' : (u.roles.includes('conductor') ? 'Sin empezar' : 'Oficina');
-          texto = abierta ? `Con el ${this.m.nombreVehiculo(abierta.vehiculo_id)} desde las ${hhmm(abierta.inicio)}`
-            : cerrada ? `Cerró la jornada a las ${hhmm(cerrada.fin!)}, ${(cerrada.km_fin ?? 0) - cerrada.km_inicio} km`
-            : u.roles.includes('conductor') ? 'Todavía no ha empezado la jornada' : '';
+          // Sin fichajes ni jornadas: el estado sale de sus portes de hoy
+          const curso = portes.some(p => p.estado === 'encurso');
+          const hechosHoy = this.albaranesHoy().some(a => a.conductor_id === u.id);
+          const porHacer = portes.filter(p => p.estado === 'pendiente').length;
+          const conductor = u.roles.includes('conductor');
+          estado = curso ? 'trabajando' : 'fuera';
+          etiqueta = !conductor ? 'Oficina' : curso ? 'En un porte' : porHacer ? 'Con portes' : hechosHoy ? 'Portes hechos' : 'Sin portes hoy';
+          texto = conductor && u.vehiculo_id ? `Camión ${this.m.nombreVehiculo(u.vehiculo_id)}` : '';
         }
         return { u, estado, etiqueta, texto, jornada: js.find(j => !j.fin) ?? js[0] ?? null, portes,
           curso: portes.filter(p => p.estado === 'encurso'), albaranes: this.albaranesHoy().filter(a => a.conductor_id === u.id) };
@@ -551,14 +558,14 @@ export class HoyComponent implements OnDestroy {
   }
 
   async empezarPorte(p: Porte) {
-    if (!this.t.jornada()) { alert('Empieza la jornada antes de salir al porte'); return; }
+    if (this.m.fichajes() && !this.t.jornada()) { alert('Empieza la jornada antes de salir al porte'); return; }
     if (!p.deca_numero) { alert('Falta el DeCA de este porte: pídeselo al encargado antes de salir'); return; }
     await this.srv.empezar(p);
     this.portesHoy.update(l => l.map(x => x.id === p.id ? { ...x, estado: 'encurso', inicio: new Date().toISOString() } : x));
   }
 
   nuevoAlbaran(p: Porte | null) {
-    if (!this.t.jornada() && !this.auth.gestion()) { alert('Empieza la jornada antes de hacer albaranes'); return; }
+    if (this.m.fichajes() && !this.t.jornada() && !this.auth.gestion()) { alert('Empieza la jornada antes de hacer albaranes'); return; }
     this.porteAlbaran.set(p); this.formAlbaran.set(true);
   }
   albaranCerrado(ok: boolean) { this.formAlbaran.set(false); if (ok) this.cargar(); }

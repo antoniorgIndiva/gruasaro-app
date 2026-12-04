@@ -67,7 +67,9 @@ def resumen(mes: str | None = None, _: Usuario = Depends(con_rol(*GESTION)), db:
                             "vencidas": sum(1 for f in fact if f.vencimiento < hoy),
                             "importe_vencido": round(sum(float(f.total) for f in fact if f.vencimiento < hoy), 2)},
         "servicios_mes": {"importe": round(total_mes, 2), "albaranes": len(albs_mes)},
-        "km_mes": int(sum((j.km_fin or j.km_inicio) - j.km_inicio for j in jornadas if j.km_fin is not None)),
+        # Km de las jornadas cerradas; sin jornadas (fichajes apagados), los km apuntados en los portes
+        "km_mes": int(sum((j.km_fin or j.km_inicio) - j.km_inicio for j in jornadas if j.km_fin is not None)
+                      or sum(float(a.km or 0) for a in albs_mes)),
         "gastos_mes": round(sum(g.total for g in gastos_mes(db, mes)), 2),
         "por_conductor": sorted(({**p, "importe": round(p["importe"], 2),
                                   "porcentaje": round(100 * p["importe"] / total_mes) if total_mes else 0}
