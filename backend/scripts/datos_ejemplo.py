@@ -62,6 +62,16 @@ LUGARES = {  # nombre: km aproximados desde la nave de Campollano
     "Tobarra": 52, "Munera": 62, "Balazote": 30, "Mahora": 30, "Caudete": 100, "Campa TractorAlba, Albacete": 4,
     "Finca Bellavista, Chinchilla": 20,
 }
+def chasis_de(maquina: str, matricula: str | None) -> str:
+    """Nº de chasis ficticio pero fijo para cada máquina (la misma máquina, el mismo chasis)."""
+    import hashlib
+    marcas = {"JCB": "JCB", "Volvo": "VCE", "Haulotte": "HAU", "Manitou": "MAN", "Bomag": "BOM", "Kubota": "KUB", "Ausa": "AUS",
+              "Krone": "KRO", "John Deere": "1JD", "Fendt": "FEN", "Caterpillar": "CAT", "Genie": "GEN", "New Holland": "NHH", "Claas": "CLA"}
+    marca = next((v for k, v in marcas.items() if k.lower() in (maquina or "").lower()), "MAQ")
+    n = int(hashlib.sha1(f"{maquina}{matricula}".encode()).hexdigest(), 16)
+    return f"{marca}{n % 10**10:010d}"
+
+
 MAQUINAS = [
     ("Miniexcavadora Kubota KX019", None), ("Retroexcavadora JCB 3CX", "E4521BFK"),
     ("Plataforma de tijera Haulotte Compact 12", None), ("Plataforma articulada Genie Z-45", None),
@@ -266,7 +276,7 @@ def cargar():
                 estado = "hecho" if fin_estimado < ahora else ("encurso" if reloj < ahora else "pendiente")
             p = Porte(fecha=d, hora=hora, conductor_id=u.id, vehiculo_id=v.id, cliente_id=c.id,
                       tipo="recogida" if de.startswith("Loxam") or de.startswith("Campa") else "entrega",
-                      maquina=maq, maq=maqm, origen=o, destino=de, creado_por=encargado.id, estado=estado,
+                      maquina=maq, maq=maqm, chasis=chasis_de(maq, maqm), origen=o, destino=de, creado_por=encargado.id, estado=estado,
                       inicio=reloj if estado in ("hecho", "encurso") else None,
                       deca_numero=deca(d), deca_emitido_en=reloj - timedelta(minutes=15), deca_simulado=True,
                       notas=R.choice([None, None, None, "Llamar al llegar", "Acceso por la puerta 2", "Llevar cadenas extra"]))
@@ -279,7 +289,7 @@ def cargar():
                 precio = R.choice([120, 140, 160, 160, 180, 210, 250]) + round(km * 0.8)
                 aid = uuid.uuid4()
                 a = Albaran(id=aid, fecha=d, hora=f"{reloj:%H:%M}", conductor_id=u.id, vehiculo_id=v.id, jornada_id=j.id,
-                            porte_id=p.id, cliente_id=c.id, tipo=p.tipo, maquina=maq, maq=maqm, origen=o, destino=de,
+                            porte_id=p.id, cliente_id=c.id, tipo=p.tipo, maquina=maq, maq=maqm, chasis=p.chasis, origen=o, destino=de,
                             km=km, horas_espera=espera, importe=precio,
                             importe_manual=True, receptor=R.choice(RECEPTORES), receptor_dni=dni(),
                             observaciones=R.choice([None, None, None, "Máquina con golpe previo en el cazo (foto)",
@@ -318,7 +328,7 @@ def cargar():
                 maq, maqm = R.choice(TRACTORES if c.nombre in ("TractorAlba", "Agrícola Los Llanos S.C.") else MAQUINAS)
                 de = R.choice(list(LUGARES))
                 p = Porte(fecha=d, hora=hora, conductor_id=u.id, vehiculo_id=v.id, cliente_id=c.id, tipo="entrega",
-                          maquina=maq, maq=maqm, origen="Loxam Campollano, Albacete" if c.nombre.startswith("Loxam") else "Campa TractorAlba, Albacete",
+                          maquina=maq, maq=maqm, chasis=chasis_de(maq, maqm), origen="Loxam Campollano, Albacete" if c.nombre.startswith("Loxam") else "Campa TractorAlba, Albacete",
                           destino=de, creado_por=encargado.id, estado="pendiente")
                 if d <= hoy + timedelta(days=2) and R.random() < .6:
                     p.deca_numero, p.deca_emitido_en, p.deca_simulado = deca(d), ahora, True
