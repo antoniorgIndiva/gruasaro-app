@@ -233,3 +233,24 @@ def test_beneficios(client, escena):
     assert "margen" not in d["actual"]
     assert d["actual"]["beneficio"] == round(d["actual"]["ingresos"] - d["actual"]["gastos"], 2)
     assert client.get("/api/resumen/beneficios", headers=escena["hc"]).status_code == 403
+
+
+def test_editar_albaran(client, escena, crear_usuario, login):
+    he, hc, e = escena["he"], escena["hc"], escena
+    a = client.post("/api/albaranes", headers=hc, json={"id": U(), "creado_en": AHORA(), "cliente_id": e["cli"]["id"],
+                                                        "maquina": "JCB", "fotos": [_png(), _png()]}).json()
+    assert a["importe"] == 90 and a["num_fotos"] == 2 and not a["con_firma"]
+    cambio = {"cliente_id": e["cli"]["id"], "tipo": "recogida", "maquina": "JCB 536-70", "km": 10, "receptor": "Pepe",
+              "fotos_conservar": [2], "fotos_nuevas": [_png()], "firma": _png(), "fecha": "2020-01-01"}
+    r = client.put(f"/api/albaranes/{a['id']}", headers=hc, json=cambio)
+    assert r.status_code == 200, r.text
+    r = r.json()
+    assert r["maquina"] == "JCB 536-70" and r["tipo"] == "recogida" and r["importe"] == 102 and r["num_fotos"] == 2 and r["con_firma"]
+    assert r["fecha"] == a["fecha"]                     # el conductor no cambia la fecha
+    assert client.get(f"/api/albaranes/{a['id']}/fotos/2", headers=hc).status_code == 200
+    assert client.put(f"/api/albaranes/{a['id']}", headers=hc, json={**cambio, "fotos_nuevas": [_png()] * 3}).status_code == 422
+    r = client.put(f"/api/albaranes/{a['id']}", headers=he, json={**cambio, "importe": 150, "fotos_conservar": [1, 2], "fotos_nuevas": []}).json()
+    assert r["importe"] == 150 and r["importe_manual"] and r["fecha"] == "2020-01-01"
+    f = client.post("/api/facturas", headers=he, json={"cliente_id": e["cli"]["id"], "lineas": [{"albaran_id": a["id"], "importe": 150}]})
+    assert f.status_code == 201, f.text
+    assert client.put(f"/api/albaranes/{a['id']}", headers=he, json=cambio).status_code == 409

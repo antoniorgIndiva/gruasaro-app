@@ -353,6 +353,33 @@ class AlbaranIn(Base_):
     _m = field_validator("ctr", "maq", "receptor_dni")(classmethod(lambda cls, v: _MAT(v)))
 
 
+class AlbaranEdit(Base_):
+    """Corrección de un albarán aún sin facturar. Las fotos que no se nombren en fotos_conservar se quitan."""
+    hora: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    fecha: date | None = None                         # solo gestión
+    conductor_id: uuid.UUID | None = None             # solo gestión
+    vehiculo_id: uuid.UUID | None = None
+    cliente_id: uuid.UUID
+    tipo: TipoServicio = "entrega"
+    maquina: str | None = Field(None, max_length=160)
+    ctr: str | None = Field(None, max_length=20)
+    maq: str | None = Field(None, max_length=20)
+    origen: str | None = Field(None, max_length=200)
+    destino: str | None = Field(None, max_length=200)
+    concepto: str | None = Field(None, max_length=600)
+    km: float = Field(0, ge=0, le=5000)
+    horas_espera: float = Field(0, ge=0, le=48)
+    importe: float | None = Field(None, ge=0)
+    receptor: str | None = Field(None, max_length=120)
+    receptor_dni: str | None = Field(None, max_length=15)
+    observaciones: str | None = None
+    firma: str | None = Field(None, max_length=2_000_000)   # nueva firma; vacío = se deja la que había
+    fotos_conservar: list[int] = Field(default_factory=list)  # números (1, 2, 3) de las fotos que se quedan
+    fotos_nuevas: list[str] = Field(default_factory=list, max_length=3)
+
+    _m = field_validator("ctr", "maq", "receptor_dni")(classmethod(lambda cls, v: _MAT(v)))
+
+
 class AlbaranOut(Base_):
     id: uuid.UUID
     numero: int

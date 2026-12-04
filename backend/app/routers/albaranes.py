@@ -14,7 +14,7 @@ from ..deps import GESTION, con_rol, es_gestion, usuario_actual
 from ..fichajes import fecha_local
 from ..models import Albaran, Cliente, Empresa, Porte, Usuario, Vehiculo
 from ..pdf_docs import pdf_albaran
-from ..schemas import AlbaranIn, AlbaranOut
+from ..schemas import AlbaranEdit, AlbaranIn, AlbaranOut
 
 router = APIRouter(prefix="/api/albaranes", tags=["albaranes"])
 gestion = con_rol(*GESTION)
@@ -96,6 +96,46 @@ def crear(d: AlbaranIn, response: Response, u: Usuario = Depends(usuario_actual)
     db.refresh(a)
     response.status_code = 201
     return _out(a)
+
+
+@router.put("/{aid}", response_model=AlbaranOut)
+def editar(aid: uuid.UUID, d: AlbaranEdit, u: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    """Corregir un albarán mientras no esté facturado. El conductor solo los suyos y sin cambiar fecha ni conductor."""
+    a = _visible(db.get(Albaran, aid), u)
+    if a.factura_id:
+        raise HTTPException(409, "Este albarán ya está facturado y no se puede cambiar. Si hay un error, hay que hacer una factura rectificativa."
+                            if es_gestion(u) else "Este albarán ya no se puede cambiar: habla con la oficina.")
+    cliente = db.get(Cliente, d.cliente_id)
+    if not cliente:
+        raise HTTPException(422, "Cliente no válido")
+    if d.vehiculo_id and not db.get(Vehiculo, d.vehiculo_id):
+        raise HTTPException(422, "Camión no válido")
+    conservar = [n for n in dict.fromkeys(d.fotos_conservar) if 1 <= n <= len(a.fotos or [])]
+    if len(conservar) + len(d.fotos_nuevas) > 3:
+        raise HTTPException(422, "Máximo 3 fotos por albarán")
+    if es_gestion(u):
+        if d.conductor_id:
+            if not db.get(Usuario, d.conductor_id):
+                raise HTTPException(422, "Conductor no válido")
+            a.conductor_id = d.conductor_id
+        if d.fecha:
+            a.fecha = d.fecha
+    for k in ("hora", "vehiculo_id", "cliente_id", "tipo", "maquina", "ctr", "maq", "origen", "destino", "concepto",
+              "km", "horas_espera", "receptor", "receptor_dni", "observaciones"):
+        setattr(a, k, getattr(d, k))
+    manual = d.importe is not None and d.importe > 0
+    a.importe = d.importe if manual else importe_tarifa(cliente, d.km, d.horas_espera)
+    a.importe_manual = manual
+    carpeta = f"albaranes/{a.fecha:%Y/%m}/{a.id}"
+    marca = uuid.uuid4().hex[:6]
+    fotos = [a.fotos[n - 1] for n in conservar]
+    fotos += [archivos.guardar(carpeta, f"foto-{marca}-{i + 1}", f) for i, f in enumerate(d.fotos_nuevas)]
+    a.fotos = fotos
+    if d.firma:
+        a.firma = archivos.guardar(carpeta, f"firma-{marca}", d.firma)
+    db.commit()
+    db.refresh(a)
+    return _out(a, u)
 
 
 @router.get("", response_model=list[AlbaranOut])

@@ -1,3 +1,4 @@
+import { AlbaranFormComponent } from './albaran-form.component';
 import { VisorFotosComponent } from './visor-fotos.component';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
@@ -11,8 +12,10 @@ import { eur, fechaLarga, rutaTxt, textoError, conceptoAuto } from '../core/util
 
 @Component({
   selector: 'app-albaran-detalle',
-  imports: [VisorFotosComponent, RecorridoComponent],
+  imports: [VisorFotosComponent, RecorridoComponent, AlbaranFormComponent],
   template: `
+  @if (editando()) { <app-albaran-form [albaran]="a()" (cerrar)="$event ? cerrar.emit(true) : editando.set(false)" /> }
+  @else {
   <div class="hoja-fondo" (click)="fondo($event)">
     <div class="hoja">
       <div class="hoja-cab"><h2>Albarán {{ a().numero ?? '(sin enviar)' }}</h2><button class="x" (click)="cerrar.emit(false)" aria-label="Cerrar">✕</button></div>
@@ -44,6 +47,7 @@ import { eur, fechaLarga, rutaTxt, textoError, conceptoAuto } from '../core/util
       @if (!a().pendiente) {
         <div class="acciones">
           <button class="btn primario" (click)="pdf()">Descargar PDF</button>
+          @if (!a().factura_id) { <button class="btn" (click)="editando.set(true)">Editar</button> }
           @if (a().vehiculo_id && (auth.encargado() || !auth.gestion())) { <button class="btn" (click)="verTrayecto()" [disabled]="cargandoRuta()">{{ cargandoRuta() ? 'Pidiendo a Cartrack…' : trayecto() ? 'Ocultar trayecto' : 'Trayecto real' }}</button> }
           @if (auth.gestion() && !a().factura_id) { <button class="btn peligro" (click)="borrar()">{{ armado() ? 'Pulsa otra vez para borrar' : 'Borrar albarán' }}</button> }
         </div>
@@ -52,7 +56,8 @@ import { eur, fechaLarga, rutaTxt, textoError, conceptoAuto } from '../core/util
         @if (error()) { <p class="error">{{ error() }}</p> }
       }
     </div>
-  </div>`,
+  </div>
+  }`,
 })
 export class AlbaranDetalleComponent implements OnInit, OnDestroy {
   m = inject(MaestrosService);
@@ -75,6 +80,7 @@ export class AlbaranDetalleComponent implements OnInit, OnDestroy {
   cerrar = output<boolean>();
   tipos = TIPOS_SERVICIO; eur = eur; fechaLarga = fechaLarga; ruta = rutaTxt;
   verFoto = signal<number | null>(null);
+  editando = signal(false);
   fotos = signal<string[]>([]); firma = signal<string | null>(null);
   armado = signal(false); error = signal('');
 
