@@ -37,10 +37,10 @@ TZ = S.zona
 REGISTRO = Path(S.datos_dir) / "datos-ejemplo.json"
 NOTA = "[EJEMPLO] Dato ficticio para pruebas: se borra con «datos_ejemplo borrar»."
 
-CONDUCTORES = [  # usuario, nombre, matrícula del camión habitual (el 5212DGN es del encargado; el de Álvaro aún no está en la flota)
+CONDUCTORES = [  # usuario, nombre, matrícula del camión habitual (el 5212DGN es del encargado)
     ("daniel", "Daniel", "0387GSR"),
     ("juan", "Juan", "7635KTJ"),
-    ("alvaro", "Álvaro", None),
+    ("alvaro", "Álvaro", "6851JKB"),   # Renault, sin Cartrack
 ]
 CAMION_ENCARGADO = "5212DGN"
 CLIENTES = [  # nombre, cif, dirección, población, cp, contacto, teléfono, email, servicio, km, hora, días
@@ -192,6 +192,7 @@ def cargar():
     # Conductores
     conductores = []
     for usuario, nombre, mat in CONDUCTORES:
+        mat = mat if mat in vehiculos else None     # camión aún no dado de alta: conductor sin camión
         if db.scalars(select(Usuario).where(Usuario.usuario == usuario)).first():
             sys.exit(f"Ya existe el usuario «{usuario}»: no se cargan datos de ejemplo para no mezclarlos.")
         u = Usuario(usuario=usuario, nombre=nombre, roles=["conductor"], password_hash=hash_password("gruasaro-prueba"),
