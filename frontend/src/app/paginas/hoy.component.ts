@@ -440,7 +440,8 @@ export class HoyComponent implements OnDestroy {
   private rango(c: CamionCartrack) { return c.contacto && (c.velocidad ?? 0) > 3 ? 2 : c.contacto ? 1 : 0; }
   color(c: CamionCartrack) { return ['#566570', '#9A5B00', '#2A7548'][this.rango(c)]; }
   private jornadaDe(c: CamionCartrack) { return c.vehiculo_id ? this.jornadasHoy().find(j => j.vehiculo_id === c.vehiculo_id && !j.fin) ?? null : null; }
-  conductorDe(c: CamionCartrack) { const j = this.jornadaDe(c); return j ? this.m.nombreUsuario(j.usuario_id) : ''; }
+  /** Quien lleva el camión: el que ha empezado la jornada con él o, si nadie, su conductor habitual (Equipo). */
+  conductorDe(c: CamionCartrack) { const j = this.jornadaDe(c); return j ? this.m.nombreUsuario(j.usuario_id) : c.habitual ?? ''; }
   cursoDe(c: CamionCartrack) { const j = this.jornadaDe(c); return j ? this.portesHoy().find(p => p.conductor_id === j.usuario_id && p.estado === 'encurso') ?? null : null; }
   iniciales(n: string) { return n.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase(); }
   estadoPorte(p: Porte) { return { pendiente: 'Pendiente', encurso: `En curso desde ${hhmm(p.inicio)}`, hecho: 'Hecho', anulado: 'Anulado' }[p.estado]; }

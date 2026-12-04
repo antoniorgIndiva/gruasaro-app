@@ -37,11 +37,12 @@ TZ = S.zona
 REGISTRO = Path(S.datos_dir) / "datos-ejemplo.json"
 NOTA = "[EJEMPLO] Dato ficticio para pruebas: se borra con «datos_ejemplo borrar»."
 
-CONDUCTORES = [  # usuario, nombre, matrícula del camión habitual
+CONDUCTORES = [  # usuario, nombre, matrícula del camión habitual (el 5212DGN es del encargado; el de Álvaro aún no está en la flota)
     ("daniel", "Daniel", "0387GSR"),
-    ("alvaro", "Álvaro", "5212DGN"),
     ("juan", "Juan", "7635KTJ"),
+    ("alvaro", "Álvaro", None),
 ]
+CAMION_ENCARGADO = "5212DGN"
 CLIENTES = [  # nombre, cif, dirección, población, cp, contacto, teléfono, email, servicio, km, hora, días
     ("LoxamHune Albacete", "A00000001", "Pol. Ind. Campollano, Av. 4ª, 21", "Albacete", "02007", "Marta (tráfico)",
      "967 000 101", "albacete@ejemplo-loxam.es", 90, 1.20, 35, 60),
@@ -161,7 +162,7 @@ def cargar():
     if not encargado:
         sys.exit("Crea antes el usuario encargado (scripts.crear_encargado).")
     vehiculos = {v.matricula: v for v in db.scalars(select(Vehiculo)).all() if v.matricula}
-    faltan = [m for _, _, m in CONDUCTORES if m not in vehiculos]
+    faltan = [m for m in [c[2] for c in CONDUCTORES if c[2]] + [CAMION_ENCARGADO] if m not in vehiculos]
     if faltan:
         sys.exit(f"Faltan en la flota los camiones {', '.join(faltan)} (usa «Traer de Cartrack»).")
 
@@ -184,10 +185,18 @@ def cargar():
         if db.scalars(select(Usuario).where(Usuario.usuario == usuario)).first():
             sys.exit(f"Ya existe el usuario «{usuario}»: no se cargan datos de ejemplo para no mezclarlos.")
         u = Usuario(usuario=usuario, nombre=nombre, roles=["conductor"], password_hash=hash_password("gruasaro-prueba"),
-                    debe_cambiar_password=False, vehiculo_id=vehiculos[mat].id, telefono=f"600 00{R.randint(1000, 9999)}",
+                    debe_cambiar_password=False, vehiculo_id=vehiculos[mat].id if mat else None, telefono=f"600 00{R.randint(1000, 9999)}",
                     carnet=date(2029, R.randint(1, 12), 15), cap=date(2027, R.randint(1, 12), 10),
                     tarjeta_tacografo=date(2027, R.randint(1, 6), 1))
-        db.add(u); db.flush(); reg["usuarios"].append(str(u.id)); conductores.append((u, vehiculos[mat]))
+        db.add(u); db.flush(); reg["usuarios"].append(str(u.id))
+        if mat:
+            conductores.append((u, vehiculos[mat]))
+    # El encargado también conduce: el 5212DGN es su camión habitual
+    if "conductor" not in (encargado.roles or []):
+        encargado.roles = [*encargado.roles, "conductor"]
+    if not encargado.vehiculo_id:
+        encargado.vehiculo_id = vehiculos[CAMION_ENCARGADO].id
+    conductores.append((encargado, vehiculos[CAMION_ENCARGADO]))
 
     clientes = []
     for (n, cif, dirc, pob, cp, con, tel, mail, ts_, tk, th, dp) in CLIENTES:
@@ -294,7 +303,7 @@ def cargar():
             fichar(u, "pausa", pausa); fichar(u, "reanudar", pausa + timedelta(minutes=R.randint(35, 55)))
         elif u.usuario == "daniel" and ahora - timedelta(minutes=100) > ini:
             fichar(u, "pausa", ahora - timedelta(minutes=95)); fichar(u, "reanudar", ahora - timedelta(minutes=55))
-        elif u.usuario == "alvaro" and ahora - timedelta(minutes=20) > ini:
+        elif u.id == encargado.id and ahora - timedelta(minutes=20) > ini:
             fichar(u, "pausa", ahora - timedelta(minutes=18))
         km_dia += 6
         km_actual[v.matricula] += km_dia
@@ -389,16 +398,19 @@ def borrar():
     db.execute(text("ALTER TABLE fichajes DISABLE TRIGGER USER"))
     db.execute(text("ALTER TABLE facturas DISABLE TRIGGER USER"))
     try:
-        db.execute(update(Porte).where(Porte.id.in_(ids("portes"))).values(albaran_id=None))
-        db.execute(delete(Albaran).where(Albaran.id.in_(ids("albaranes"))))
+        usuarios = ids("usuarios")
+        # Lo que hayan creado a mano los conductores de ejemplo mientras se probaba la app también es de ejemplo
+        albs_extra = select(Albaran.id).where(Albaran.conductor_id.in_(usuarios))
+        db.execute(update(Porte).where((Porte.id.in_(ids("portes"))) | (Porte.albaran_id.in_(albs_extra))).values(albaran_id=None))
+        db.execute(delete(Albaran).where(Albaran.id.in_(ids("albaranes")) | Albaran.conductor_id.in_(usuarios)))
         db.execute(update(Factura).where(Factura.id.in_(ids("facturas"))).values(rectifica_id=None))
         db.execute(delete(Factura).where(Factura.id.in_(ids("facturas"))))
-        db.execute(delete(Porte).where(Porte.id.in_(ids("portes"))))
-        db.execute(update(Fichaje).where(Fichaje.id.in_(ids("fichajes"))).values(anula_id=None))
-        db.execute(delete(Fichaje).where(Fichaje.id.in_(ids("fichajes"))))
-        db.execute(delete(Jornada).where(Jornada.id.in_(ids("jornadas"))))
-        db.execute(delete(Gasto).where(Gasto.id.in_(ids("gastos"))))
-        db.execute(delete(Usuario).where(Usuario.id.in_(ids("usuarios"))))
+        db.execute(delete(Porte).where(Porte.id.in_(ids("portes")) | Porte.conductor_id.in_(usuarios)))
+        db.execute(update(Fichaje).where(Fichaje.id.in_(ids("fichajes")) | Fichaje.usuario_id.in_(usuarios)).values(anula_id=None))
+        db.execute(delete(Fichaje).where(Fichaje.id.in_(ids("fichajes")) | Fichaje.usuario_id.in_(usuarios)))
+        db.execute(delete(Jornada).where(Jornada.id.in_(ids("jornadas")) | Jornada.usuario_id.in_(usuarios)))
+        db.execute(delete(Gasto).where(Gasto.id.in_(ids("gastos")) | Gasto.conductor_id.in_(usuarios) | Gasto.creado_por.in_(usuarios)))
+        db.execute(delete(Usuario).where(Usuario.id.in_(usuarios)))
         db.execute(delete(Cliente).where(Cliente.id.in_(ids("clientes"))))
         if reg.get("nif_ficticio"):
             db.execute(update(Empresa).where(Empresa.id == 1).values(nif=reg["empresa_antes"].get("nif")))
@@ -411,6 +423,9 @@ def borrar():
                 db.execute(update(SerieFactura).where(SerieFactura.anio == sa["anio"]).values(ultimo=max(quedan or 0, sa.get("ultimo") or 0)))
         maxn = db.scalar(select(func.max(Albaran.numero)))
         db.execute(text("SELECT setval('albaran_numero_seq', :n, :llamado)"), {"n": maxn or 1, "llamado": bool(maxn)})
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.execute(text("ALTER TABLE fichajes ENABLE TRIGGER USER"))
         db.execute(text("ALTER TABLE facturas ENABLE TRIGGER USER"))

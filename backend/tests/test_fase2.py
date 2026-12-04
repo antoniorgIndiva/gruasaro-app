@@ -154,7 +154,9 @@ def test_cartrack_todos_e_importar(client, escena, monkeypatch):
     he, v = escena["he"], escena["v"]
     s = uuid.uuid4().hex[:4].upper()
     nueva = f"9{s[:3]}XYZ"
-    def falso(ruta):
+    def falso(ruta, timeout=5):
+        if ruta == "/api/km-hoy":
+            return {v["matricula"]: 57.3}
         if ruta.startswith("/api/resumen-dia"):
             return [{"matricula": v["matricula"], "km": 42.5, "segundos_marcha": 3600, "viajes": 2}]
         if ruta == "/api/catalogo":
@@ -167,7 +169,7 @@ def test_cartrack_todos_e_importar(client, escena, monkeypatch):
     monkeypatch.setattr(ct, "_consultar", falso)
     r = client.get("/api/cartrack/vehiculos", headers=he).json()
     por = {x["matricula"]: x for x in r["vehiculos"]}
-    assert por[v["matricula"]]["vehiculo_id"] == v["id"] and por[v["matricula"]]["km_hoy"] == 42.5
+    assert por[v["matricula"]]["vehiculo_id"] == v["id"] and por[v["matricula"]]["km_hoy"] == 57.3
     assert por[nueva]["vehiculo_id"] is None and por[nueva]["contacto"] is False
     r = client.post("/api/cartrack/importar", headers=he).json()
     creados = r["creados"]
@@ -221,3 +223,12 @@ def test_pdf_control_cobros(client, escena):
     assert r.status_code == 200 and r.content[:4] == b"%PDF"
     assert client.get("/api/facturas/resumen-pdf?mes=2026-13", headers=escena["he"]).status_code == 400
     assert client.get(f"/api/facturas/resumen-pdf?mes={date.today():%Y-%m}", headers=escena["hc"]).status_code == 403
+
+
+def test_beneficios(client, escena):
+    r = client.get(f"/api/resumen/beneficios?mes={date.today():%Y-%m}&meses=3", headers=escena["he"])
+    assert r.status_code == 200
+    d = r.json()
+    assert len(d["serie"]) == 3 and d["actual"]["mes"] == f"{date.today():%Y-%m}"
+    assert d["actual"]["beneficio"] == round(d["actual"]["ingresos"] - d["actual"]["gastos"], 2)
+    assert client.get("/api/resumen/beneficios", headers=escena["hc"]).status_code == 403

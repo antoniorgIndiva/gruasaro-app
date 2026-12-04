@@ -7,10 +7,11 @@ import { Resumen } from '../core/modelos';
 import { eur, fechaCorta, mesLocal } from '../core/util';
 
 import { SelectorMesComponent } from '../comun/selector-mes.component';
+import { BeneficiosComponent } from '../comun/beneficios.component';
 import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-resumen',
-  imports: [FormsModule, RouterLink, SelectorMesComponent],
+  imports: [FormsModule, RouterLink, SelectorMesComponent, BeneficiosComponent],
   template: `
   <h1 class="titulo">Resumen</h1>
   <div style="margin-bottom:14px"><app-selector-mes [mes]="mes()" (mesChange)="cambiar($event)" [max]="mesActual" /></div>
@@ -25,6 +26,7 @@ import { mesLocal as mesActualSM } from '../core/util';
       }
     </div>
     @if (r.por_facturar.albaranes) { <a class="btn primario bloque" routerLink="/facturas">Facturar portes pendientes</a> }
+    @if (auth.encargado()) { <app-beneficios [mes]="mes()" (elegir)="cambiar($event)" /> }
     <h3>Importe por conductor</h3>
     <div class="lista">@for (p of r.por_conductor; track p.conductor_id) {
       <div class="item bloque-item"><div class="fila entre"><b>{{ p.nombre }}</b><b class="importe">{{ eur(p.importe) }}</b></div>

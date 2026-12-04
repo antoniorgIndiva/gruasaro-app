@@ -146,6 +146,40 @@ def build_app(s: Settings | None = None, *, transport=None, start_sync: bool = T
                            FROM viajes WHERE inicio_ts>=? AND inicio_ts<? GROUP BY matricula ORDER BY matricula""",
                         (ini, ini + 86400))
 
+    odometro_inicio: dict[tuple[str, str], float] = {}
+
+    @app.get("/api/km-hoy", dependencies=[Depends(auth)])
+    async def km_hoy():
+        """Km hechos hoy por cada camión: cuentakilómetros actual menos el del primer dato GPS del día.
+        Así cuenta también el viaje en curso (los viajes de Cartrack solo aparecen al terminar)."""
+        syncer = getattr(app.state, "syncer", None)
+        if not syncer:
+            raise HTTPException(503, "Cartrack sin configurar")
+        zona = ZoneInfo(os.environ.get("CARTRACK_ZONA", "Europe/Madrid"))
+        ahora = datetime.now(zona)
+        hoy = ahora.strftime("%Y-%m-%d")
+        out = {}
+        for e in db.query("SELECT matricula, odometro_km FROM vehiculos_estado"):
+            mat, odo = e["matricula"], e["odometro_km"]
+            if odo is None:
+                continue
+            clave = (mat, hoy)
+            if clave not in odometro_inicio:
+                try:
+                    ev = await syncer.client.get_all(f"/vehicles/{mat}/events", {"start_timestamp": f"{hoy} 00:00:00",
+                                                     "end_timestamp": ahora.strftime("%Y-%m-%d %H:%M:%S"), "limit": 1}, max_pages=1)
+                except CartrackError:
+                    continue
+                pts = puntos(ev, s.odometer_unit)
+                if not pts or pts[0]["odo"] is None:
+                    out[mat] = 0.0          # aún no se ha movido hoy
+                    continue
+                odometro_inicio[clave] = pts[0]["odo"]
+                for k in [k for k in odometro_inicio if k[1] != hoy]:
+                    odometro_inicio.pop(k)
+            out[mat] = round(max(0.0, odo - odometro_inicio[clave]), 1)
+        return out
+
     @app.get("/api/posiciones", dependencies=[Depends(auth)])
     def posiciones(matricula: str, fecha: str = Query(..., description="AAAA-MM-DD")):
         """Recorrido de un camión en un día (puntos guardados en cada sincronización)."""

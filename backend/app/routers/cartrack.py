@@ -50,14 +50,17 @@ def vehiculos(_: Usuario = Depends(con_rol("encargado")), db: Session = Depends(
     if datos is None:
         return {"configurado": bool(get_settings().cartrack_url), "vehiculos": []}
     resumen = {norm(r.get("matricula")): r for r in (_consultar(f"/api/resumen-dia?fecha={_hoy()}") or [])}
+    km_hoy = _consultar("/api/km-hoy", timeout=15)          # por cuentakilómetros: incluye el viaje en curso
+    km_hoy = {norm(k): v for k, v in km_hoy.items()} if isinstance(km_hoy, dict) else {}
     por_mat = {norm(v.matricula): v for v in db.scalars(select(Vehiculo)).all() if v.matricula}
+    habituales = {u.vehiculo_id: u.nombre for u in db.scalars(select(Usuario).where(Usuario.activo.is_(True), Usuario.vehiculo_id.is_not(None))).all()}
     out = []
     for d in datos:
         m = norm(d.get("matricula"))
         v = por_mat.get(m)
         r = resumen.get(m) or {}
         out.append({**d, "contacto": bool(d.get("contacto")), "vehiculo_id": str(v.id) if v else None,
-                    "nombre": v.nombre if v else None, "km_hoy": r.get("km") or 0,
+                    "nombre": v.nombre if v else None, "habitual": habituales.get(v.id) if v else None, "km_hoy": km_hoy.get(m, r.get("km") or 0),
                     "marcha_hoy_s": r.get("segundos_marcha") or 0, "viajes_hoy": r.get("viajes") or 0})
     return {"configurado": True, "vehiculos": out}
 
