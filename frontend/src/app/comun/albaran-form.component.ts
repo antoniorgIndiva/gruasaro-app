@@ -47,8 +47,10 @@ import { FirmaComponent } from './firma.component';
       <label class="campo"><span>Importe (€)</span><input name="imp" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="f.importe" [placeholder]="importeTarifa() || 'Según tarifa'">
         <small>Vacío: según la tarifa del cliente.</small></label>
       <label class="campo"><span>Concepto para el albarán</span>
-        <textarea name="concepto" rows="2" [(ngModel)]="f.concepto" [placeholder]="conceptoAuto(f, f.fecha, f.horas_espera)"></textarea>
-        <small>Vacío: se compone solo con la máquina, el origen y el destino.</small></label>
+        <textarea name="concepto" rows="2" [ngModel]="f.concepto || conceptoAuto(f, f.fecha, f.horas_espera)"
+          (ngModelChange)="f.concepto = $event.trim() === conceptoAuto(f, f.fecha, f.horas_espera) ? '' : $event"></textarea>
+        @if (f.concepto) { <small>Escrito a mano. <button type="button" class="enlace" (click)="f.concepto = ''">Volver a rellenarlo solo</button></small> }
+        @else { <small>Se rellena solo con el tipo, la máquina, el origen, el destino y la fecha. Puedes cambiarlo.</small> }</label>
 
       <h3 class="hoja-sec">Al hacer el porte</h3>
       <div class="dos">

@@ -112,8 +112,10 @@ interface FormPorte {
         <label class="campo"><span>Importe (€)</span><input name="i" type="number" step="0.01" min="0" [(ngModel)]="f.importe" placeholder="Según tarifa">
           <small>Vacío: según la tarifa del cliente.</small></label>
         <label class="campo"><span>Concepto para el albarán</span>
-          <textarea name="cpt" rows="2" [(ngModel)]="f.concepto" [placeholder]="conceptoAuto(f, f.fecha)"></textarea>
-          <small>Vacío: se compone solo. El conductor lo verá ya puesto al hacer el albarán.</small></label>
+          <textarea name="cpt" rows="2" [ngModel]="f.concepto || conceptoAuto(f, f.fecha)"
+            (ngModelChange)="f.concepto = $event.trim() === conceptoAuto(f, f.fecha) ? '' : $event"></textarea>
+          @if (f.concepto) { <small>Escrito a mano. <button type="button" class="enlace" (click)="f.concepto = ''">Volver a rellenarlo solo</button></small> }
+          @else { <small>Se rellena solo con el tipo, la máquina, el origen, el destino y la fecha. Puedes cambiarlo.</small> }</label>
         <label class="campo"><span>Notas para el conductor</span><textarea name="n" [(ngModel)]="f.notas" placeholder="Contacto en destino, accesos, horario de la finca…"></textarea></label>
         @if (!actual()?.deca_numero) { <label class="check"><input type="checkbox" name="dc" [(ngModel)]="f.emitir_deca"> Emitir el DeCA al guardar</label> }
         @if (error()) { <p class="error">{{ error() }}</p> }
