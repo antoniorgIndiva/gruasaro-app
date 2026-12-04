@@ -221,8 +221,7 @@ def pdf_factura(f: dict, logo: bytes | None) -> bytes:
 # ---------- Hoja de control de cobros del mes ----------
 
 def pdf_resumen_facturas(mes: date, del_mes: list[dict], anteriores: list[dict], emisor: dict, logo: bytes | None, hoy: date) -> bytes:
-    """Listado de las facturas emitidas en el mes y de las que siguen sin cobrar de meses anteriores,
-    con una casilla para ir marcando a mano quién ha pagado."""
+    """Listado de las facturas emitidas en el mes, con su suma y una casilla para ir marcando a mano quién ha pagado."""
     from reportlab.lib.pagesizes import landscape
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.platypus import Image as RLImage, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
@@ -233,49 +232,34 @@ def pdf_resumen_facturas(mes: date, del_mes: list[dict], anteriores: list[dict],
                             title=titulo, author=emisor.get("nombre") or "Grúas Aro")
     st = lambda **k: ParagraphStyle("x", fontName=k.pop("f", "Helvetica"), fontSize=k.pop("s", 8.5), leading=k.pop("l", 10.5), textColor=k.pop("c", TINTA), **k)
     P = lambda t, **k: Paragraph(t, st(**k))
-    VERDE, ROJO, AMBAR = colors.HexColor("#2B8A3E"), colors.HexColor("#C92A2A"), colors.HexColor("#B26A00")
     fmt = lambda d: d.strftime("%d/%m/%Y") if d else ""
 
-    def estado(f: dict) -> tuple[str, colors.Color]:
-        if f["rectificativa"]:
-            return "Rectificativa", GRIS
-        if f["estado"] == "rectificada":
-            return "Anulada (rectificada)", GRIS
-        if f["estado"] == "cobrada":
-            return f"Cobrada {fmt(f['fecha_cobro'])}", VERDE
-        dias = (f["vencimiento"] - hoy).days
-        if dias < 0:
-            return f"VENCIDA hace {-dias} d", ROJO
-        return ("Vence hoy" if dias == 0 else f"Pendiente · vence {fmt(f['vencimiento'])}"), AMBAR
-
     def tabla(filas: list[dict]) -> Table:
-        cab = ["Pagada", "Factura", "Fecha", "Cliente", "CIF", "Base", "IVA", "Total", "Vence", "Estado"]
+        cab = ["Pagada", "Factura", "Fecha", "Cliente", "CIF", "Base", "IVA", "Total", "Vence"]
         datos = [[P(f"<b>{h}</b>", c=colors.white, s=8, alignment=2 if i in (5, 6, 7) else 1 if i == 0 else 0) for i, h in enumerate(cab)]]
         for f in filas:
-            txt, col = estado(f)
             marcada = f["estado"] == "cobrada" or f["rectificativa"] or f["estado"] == "rectificada"
             datos.append([
                 P(("☑" if marcada else "☐") if _dejavu() else ("[X]" if marcada else "[  ]"), f="DejaVuSans" if _dejavu() else "Helvetica-Bold", s=12 if _dejavu() else 9, alignment=1),
                 P(f"<b>{f['codigo']}</b>"), P(fmt(f["fecha"])), P(f["cliente"]), P(f.get("cif") or ""),
                 P(euros(f["base"]), alignment=2), P(euros(f["iva"]), alignment=2), P(f"<b>{euros(f['total'])}</b>", alignment=2),
-                P(fmt(f["vencimiento"])), P(f"<b>{txt}</b>", c=col),
+                P(fmt(f["vencimiento"])),
             ])
-        t = Table(datos, colWidths=[15 * mm, 24 * mm, 20 * mm, 55 * mm, 22 * mm, 24 * mm, 20 * mm, 25 * mm, 20 * mm, 48 * mm], repeatRows=1)
+        tot = lambda k: euros(round(sum(float(f[k]) for f in filas), 2))
+        datos.append([P(""), P(f"<b>Total ({len(filas)} {'factura' if len(filas) == 1 else 'facturas'})</b>"), P(""), P(""), P(""),
+                      P(f"<b>{tot('base')}</b>", alignment=2), P(f"<b>{tot('iva')}</b>", alignment=2),
+                      P(f"<b>{tot('total')}</b>", s=10, alignment=2), P("")])
+        t = Table(datos, colWidths=[15 * mm, 24 * mm, 22 * mm, 84 * mm, 26 * mm, 28 * mm, 24 * mm, 28 * mm, 22 * mm], repeatRows=1)
         estilo = [("BACKGROUND", (0, 0), (-1, 0), AZUL), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                   ("LINEBELOW", (0, 1), (-1, -1), 0.4, LINEA), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]
-        for i in range(1, len(datos)):
+        n = len(datos) - 1
+        estilo += [("SPAN", (1, n), (4, n)), ("LINEABOVE", (0, n), (-1, n), 1.2, AZUL), ("BACKGROUND", (0, n), (-1, n), colors.HexColor("#EEF1FB")),
+                   ("TOPPADDING", (0, n), (-1, n), 6), ("BOTTOMPADDING", (0, n), (-1, n), 6)]
+        for i in range(1, n):
             if i % 2 == 0:
                 estilo.append(("BACKGROUND", (0, i), (-1, i), colors.HexColor("#F5F7FC")))
         t.setStyle(TableStyle(estilo))
         return t
-
-    def suma(fs, cond=lambda f: True):
-        return round(sum(float(f["total"]) for f in fs if cond(f)), 2)
-
-    validas = [f for f in del_mes if not f["rectificativa"] and f["estado"] != "rectificada"]
-    pend = lambda f: not f["rectificativa"] and f["estado"] == "emitida"
-    venc = lambda f: pend(f) and f["vencimiento"] < hoy
-    todas_pend = [f for f in del_mes + anteriores if pend(f)]
 
     story: list = []
     # Cabecera: logo y título
@@ -295,45 +279,10 @@ def pdf_resumen_facturas(mes: date, del_mes: list[dict], anteriores: list[dict],
     cab.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
     story += [cab, Spacer(1, 5 * mm)]
 
-    # Cifras
-    cifras = [("Facturado en el mes", suma(validas), AZUL), ("Cobrado", suma(validas, lambda f: f["estado"] == "cobrada"), VERDE),
-              ("Pendiente del mes", suma(validas, pend), AMBAR), ("Vencido (todos los meses)", suma(todas_pend, venc), ROJO),
-              ("Pendiente total", suma(todas_pend), TINTA)]
-    celdas = [[P(f"<b>{euros(v)}</b>", s=13, l=16, c=c) for _, v, c in cifras], [P(t, s=8, c=GRIS) for t, _, _ in cifras]]
-    kp = Table(celdas, colWidths=[273 * mm / 5] * 5)
-    kp.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.6, LINEA), ("INNERGRID", (0, 0), (-1, -1), 0.6, LINEA),
-                            ("LINEBELOW", (0, 0), (-1, 0), 0, colors.white), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-                            ("LEFTPADDING", (0, 0), (-1, -1), 7)]))
-    story += [kp, Spacer(1, 6 * mm)]
-
-    # Por cliente
-    clientes: dict[str, list[float]] = {}
-    for f in validas + [f for f in anteriores if pend(f)]:
-        fila = clientes.setdefault(f["cliente"], [0.0, 0.0, 0.0, 0.0])
-        if f in validas:
-            fila[0] += float(f["total"])
-            if f["estado"] == "cobrada":
-                fila[1] += float(f["total"])
-        if pend(f):
-            fila[2] += float(f["total"])
-            if venc(f):
-                fila[3] += float(f["total"])
-    if clientes:
-        story.append(P("<b>Por cliente</b>", s=11, l=14, c=AZUL)); story.append(Spacer(1, 2 * mm))
-        filas = [[P(f"<b>{h}</b>", c=colors.white, s=8, alignment=0 if i == 0 else 2) for i, h in enumerate(["Cliente", "Facturado en el mes", "Cobrado del mes", "Debe (total)", "De ello, vencido"])]]
-        for n, (fa, co, de, ve) in sorted(clientes.items(), key=lambda x: -x[1][2]):
-            filas.append([P(n), P(euros(fa), alignment=2), P(euros(co), alignment=2, c=VERDE),
-                          P(f"<b>{euros(de)}</b>", alignment=2), P(euros(ve), alignment=2, c=ROJO if ve else GRIS)])
-        tc = Table(filas, colWidths=[113 * mm, 40 * mm, 40 * mm, 40 * mm, 40 * mm], repeatRows=1)
-        tc.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), AZUL), ("LINEBELOW", (0, 1), (-1, -1), 0.4, LINEA),
-                                ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
-        story += [tc, Spacer(1, 6 * mm)]
-
     story.append(P(f"<b>Facturas de {MESES[mes.month - 1]} de {mes.year}</b> ({len(del_mes)})", s=11, l=14, c=AZUL)); story.append(Spacer(1, 2 * mm))
     story.append(tabla(del_mes) if del_mes else P("No se emitieron facturas este mes.", c=GRIS))
-    if anteriores:
-        story += [Spacer(1, 6 * mm), P(f"<b>Sin cobrar de meses anteriores</b> ({len(anteriores)})", s=11, l=14, c=AZUL), Spacer(1, 2 * mm), tabla(anteriores)]
-    story += [Spacer(1, 5 * mm), P("Marca la casilla «Pagada» al comprobar el cobro en el banco y después márcala como cobrada en la app.", s=8, c=GRIS)]
+    story += [Spacer(1, 5 * mm), P("Marca la casilla «Pagada» al comprobar el cobro en el banco y después márcala como cobrada en la app. "
+                                   "Vence: fecha de la factura más los días para pagar de cada cliente (ficha del cliente).", s=8, c=GRIS)]
 
     def pie(c: Canvas, d):
         c.saveState(); c.setFont("Helvetica", 7.5); c.setFillColor(GRIS)
