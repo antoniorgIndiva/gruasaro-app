@@ -13,7 +13,7 @@ import { SECCIONES } from './secciones';
   <!-- Escritorio: barra lateral fija -->
   <aside class="lateral" aria-label="Menú principal">
     @if (conLogo()) {
-      <a routerLink="/" class="lat-logo" aria-label="Grúas Aro, inicio"><img src="icons/logo.png" alt="Grúas Aro" width="300" height="130" (error)="conLogo.set(false)"></a>
+      <a routerLink="/" class="lat-logo" aria-label="Grúas Aro, inicio"><img src="icons/logo.png" alt="Grúas Aro" width="300" height="120" (error)="conLogo.set(false)"></a>
     } @else { <a routerLink="/" class="lat-marca">Grúas Aro<small>Transportes de maquinaria</small></a> }
     <nav class="lat-nav">
       @for (s of secciones(); track s.ruta) {

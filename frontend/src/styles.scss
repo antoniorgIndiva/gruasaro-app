@@ -339,8 +339,8 @@ a.item { text-decoration: none; color: inherit; }
 .camion-ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
 
 /* Logo de la empresa */
-.lat-logo { display: block; background: #fff; border-radius: 12px; padding: 10px 12px; margin: 0 2px 16px; }
-.lat-logo img { display: block; width: 100%; height: auto; max-height: 76px; object-fit: contain; }
+.lat-logo { display: block; padding: 4px 2px; margin: 0 2px 16px; }
+.lat-logo img { display: block; width: 100%; height: auto; max-height: 96px; object-fit: contain; }
 
 /* ===== Pantalla de entrada ===== */
 .ent { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: #F4F6FB; }
@@ -349,9 +349,9 @@ a.item { text-decoration: none; color: inherit; }
 .ent-rayas { position: absolute; inset: 0; pointer-events: none; opacity: .5;
   background: repeating-linear-gradient(115deg, transparent 0 46px, rgba(255,255,255,.05) 46px 92px); }
 .ent-marca::after { content: ''; position: absolute; left: -10%; right: -10%; bottom: -46px; height: 92px; background: #F4F6FB; border-radius: 50% 50% 0 0; }
-.ent-logo { position: relative; display: inline-block; background: #fff; border-radius: 18px; padding: 12px 18px; box-shadow: 0 14px 40px rgba(5,10,50,.35);
+.ent-logo { position: relative; display: inline-block; padding: 0;
   animation: ent-sube .6s cubic-bezier(.2,.8,.2,1) both; }
-.ent-logo img { display: block; width: min(230px, 62vw); height: auto; }
+.ent-logo img { display: block; width: min(320px, 82vw); height: auto; filter: drop-shadow(0 10px 24px rgba(0,0,0,.35)); }
 .ent-lema, .ent-pie { display: none; position: relative; }
 .ent-form-zona { display: flex; justify-content: center; align-items: flex-start; padding: 0 18px 32px; margin-top: -18px; position: relative; z-index: 1; }
 .ent-form { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; padding: 26px 22px 22px; box-shadow: 0 10px 40px rgba(16,24,80,.12);
@@ -391,7 +391,7 @@ a.item { text-decoration: none; color: inherit; }
   .ent { grid-template-rows: none; grid-template-columns: minmax(0, 1.05fr) minmax(460px, .95fr); }
   .ent-marca { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; padding: 64px 72px; }
   .ent-marca::after { left: auto; top: -10%; bottom: -10%; right: -46px; width: 92px; height: auto; border-radius: 50% 0 0 50%; }
-  .ent-logo img { width: 300px; }
+  .ent-logo img { width: 400px; }
   .ent-lema { display: block; margin-top: 44px; max-width: 520px; animation: ent-sube .6s .15s both; }
   .ent-lema h2 { font-family: var(--condensada); font-size: 2.6rem; line-height: 1.05; margin: 0 0 22px; }
   .ent-lema ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }

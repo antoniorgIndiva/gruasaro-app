@@ -19,7 +19,7 @@ const escribir = (v: string | null) => { try { v ? localStorage.setItem(CLAVE_US
     <!-- Panel de marca (en el móvil, cabecera) -->
     <section class="ent-marca" aria-hidden="true">
       <div class="ent-rayas"></div>
-      <div class="ent-logo"><img src="icons/logo.png" alt="" width="300" height="130"></div>
+      <div class="ent-logo"><img src="icons/logo.png" alt="" width="400" height="160"></div>
       <div class="ent-lema">
         <h2>Tu día de trabajo, en el bolsillo</h2>
         <ul>
