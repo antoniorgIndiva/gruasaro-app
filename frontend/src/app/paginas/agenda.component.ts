@@ -102,14 +102,15 @@ interface FormPorte {
           <button type="button" [attr.aria-pressed]="f.tipo === t[0]" (click)="f.tipo = t[0]">{{ t[1] }}</button> }</div></div>
         <label class="campo"><span>Máquina</span><input name="mq" [(ngModel)]="f.maquina" placeholder="Ej. Manipulador JCB 536-70"></label>
         <div class="dos">
-          <label class="campo"><span>C.T.R.</span><input name="ctr" [(ngModel)]="f.ctr"></label>
-          <label class="campo"><span>MAQ.</span><input name="maq" [(ngModel)]="f.maq"></label>
+          <label class="campo"><span>C.T.R.</span><input name="ctr" [(ngModel)]="f.ctr" placeholder="Matrícula del tractor"></label>
+          <label class="campo"><span>MAQ.</span><input name="maq" [(ngModel)]="f.maq" placeholder="Matrícula de la máquina"></label>
         </div>
         <div class="dos">
-          <label class="campo"><span>Origen</span><input name="o" [(ngModel)]="f.origen" placeholder="Ej. Finca Bellavista"></label>
-          <label class="campo"><span>Destino</span><input name="d" [(ngModel)]="f.destino"></label>
+          <label class="campo"><span>Origen</span><input name="o" [(ngModel)]="f.origen" placeholder="Dónde se carga"></label>
+          <label class="campo"><span>Destino</span><input name="d" [(ngModel)]="f.destino" placeholder="Dónde se descarga"></label>
         </div>
-        <label class="campo"><span>Importe (€)</span><input name="i" type="number" step="0.01" min="0" [(ngModel)]="f.importe" placeholder="Según tarifa"></label>
+        <label class="campo"><span>Importe (€)</span><input name="i" type="number" step="0.01" min="0" [(ngModel)]="f.importe" placeholder="Según tarifa">
+          <small>Vacío: según la tarifa del cliente.</small></label>
         <label class="campo"><span>Concepto para el albarán</span>
           <textarea name="cpt" rows="2" [(ngModel)]="f.concepto" [placeholder]="conceptoAuto(f, f.fecha)"></textarea>
           <small>Vacío: se compone solo. El conductor lo verá ya puesto al hacer el albarán.</small></label>

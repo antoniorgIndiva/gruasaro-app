@@ -16,7 +16,19 @@ import { FirmaComponent } from './firma.component';
   template: `
   <div class="hoja-fondo">
     <form class="hoja" (ngSubmit)="guardar()">
-      <div class="hoja-cab"><h2>Nuevo albarán</h2><button type="button" class="x" (click)="cerrar.emit(false)" aria-label="Cerrar">✕</button></div>
+      <div class="hoja-cab"><h2>{{ porte() ? 'Hacer porte' : 'Nuevo porte' }}</h2><button type="button" class="x" (click)="cerrar.emit(false)" aria-label="Cerrar">✕</button></div>
+      <div class="dos">
+        @if (auth.gestion() && !jornada()) { <label class="campo"><span>Día</span><input name="fecha" type="date" [(ngModel)]="f.fecha" required></label> }
+        <label class="campo"><span>Hora</span><input name="hora" type="time" [(ngModel)]="f.hora"></label>
+      </div>
+      @if (!jornada()) {
+        <div class="dos">
+          @if (auth.gestion()) {
+            <label class="campo"><span>Conductor</span><app-desplegable name="cond" [(ngModel)]="f.conductor_id" (ngModelChange)="ponerCamion()" [opciones]="m.opcConductores()" etiqueta="Conductor" /></label>
+          }
+          <label class="campo"><span>Camión</span><app-desplegable name="veh" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcVehiculos()" vacio="Sin indicar" etiqueta="Camión" /></label>
+        </div>
+      }
       <label class="campo"><span>Cliente</span><app-cliente-select [(valor)]="f.cliente_id" /></label>
       <div class="campo"><span>Tipo</span>
         <div class="seg" role="group" aria-label="Tipo de porte">
@@ -29,30 +41,20 @@ import { FirmaComponent } from './firma.component';
         <label class="campo"><span>MAQ.</span><input name="maq" [(ngModel)]="f.maq" placeholder="Matrícula de la máquina"></label>
       </div>
       <div class="dos">
-        <label class="campo"><span>Lugar de carga</span><input name="o" [(ngModel)]="f.origen"></label>
-        <label class="campo"><span>Lugar de descarga</span><input name="d" [(ngModel)]="f.destino"></label>
+        <label class="campo"><span>Origen</span><input name="o" [(ngModel)]="f.origen" placeholder="Dónde se carga"></label>
+        <label class="campo"><span>Destino</span><input name="d" [(ngModel)]="f.destino" placeholder="Dónde se descarga"></label>
       </div>
-      <label class="campo"><span>Concepto (lo que saldrá en el albarán)</span>
+      <label class="campo"><span>Importe (€)</span><input name="imp" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="f.importe" [placeholder]="importeTarifa() || 'Según tarifa'">
+        <small>Vacío: según la tarifa del cliente.</small></label>
+      <label class="campo"><span>Concepto para el albarán</span>
         <textarea name="concepto" rows="2" [(ngModel)]="f.concepto" [placeholder]="conceptoAuto(f, f.fecha, f.horas_espera)"></textarea>
-        <small>Si lo dejas vacío, se pone el de arriba en gris, que se compone con la máquina, la carga y la descarga.</small></label>
+        <small>Vacío: se compone solo con la máquina, el origen y el destino.</small></label>
+
+      <h3 class="hoja-sec">Al hacer el porte</h3>
       <div class="dos">
         <label class="campo"><span>Km del porte</span><input name="km" type="number" inputmode="numeric" min="0" [(ngModel)]="f.km"></label>
         <label class="campo"><span>Horas de espera</span><input name="he" type="number" inputmode="decimal" step="0.25" min="0" [(ngModel)]="f.horas_espera"></label>
       </div>
-      <div class="dos">
-        <label class="campo"><span>Importe (€)</span><input name="imp" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="f.importe" [placeholder]="importeTarifa() || 'Según tarifa'">
-          <small>Vacío: según la tarifa del cliente.</small></label>
-        <label class="campo"><span>Hora</span><input name="hora" type="time" [(ngModel)]="f.hora"></label>
-      </div>
-      @if (!jornada()) {
-        <div class="dos">
-          @if (auth.gestion()) {
-            <label class="campo"><span>Conductor</span><app-desplegable name="cond" [(ngModel)]="f.conductor_id" (ngModelChange)="ponerCamion()" [opciones]="m.opcConductores()" etiqueta="Conductor" /></label>
-          }
-          <label class="campo"><span>Camión</span><app-desplegable name="veh" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcVehiculos()" vacio="Sin indicar" etiqueta="Camión" /></label>
-        </div>
-        @if (auth.gestion()) { <label class="campo"><span>Fecha</span><input name="fecha" type="date" [(ngModel)]="f.fecha"></label> }
-      }
       <div class="campo"><span>Fotos de la máquina</span>
         <label class="btn" style="display:inline-flex;align-items:center">Hacer o añadir fotos
           <input type="file" accept="image/*" capture="environment" multiple class="oculto" (change)="fotosElegidas($event)"></label>
@@ -66,7 +68,7 @@ import { FirmaComponent } from './firma.component';
       <div class="campo"><span>Firma del receptor</span><app-firma /></div>
       <label class="campo"><span>Observaciones</span><textarea name="obs" [(ngModel)]="f.observaciones" placeholder="Daños visibles, golpes, falta de combustible…"></textarea></label>
       @if (error()) { <p class="error">{{ error() }}</p> }
-      <button class="btn primario bloque" [disabled]="guardando()">Guardar albarán</button>
+      <button class="btn primario bloque" [disabled]="guardando()">Guardar porte</button>
     </form>
   </div>`,
 })

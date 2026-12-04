@@ -149,7 +149,7 @@ interface FichaEquipo {
           <span class="pill" [class.ok]="!j.pendiente" [class.aviso-p]="j.pendiente">{{ j.pendiente ? 'Sin enviar' : 'En jornada' }}</span>
         </div>
         <div class="acciones">
-          <button class="btn primario" (click)="nuevoAlbaran(null)">Hacer albarán</button>
+          <button class="btn primario" (click)="nuevoAlbaran(null)">Nuevo porte</button>
           <button class="btn" (click)="abrirCierre()">Cerrar jornada</button>
         </div>
       </section>
@@ -178,7 +178,7 @@ interface FichaEquipo {
               @else {
                 @if (p.estado === 'encurso') { <span class="pill aviso-p">En curso desde {{ hhmm(p.inicio) }}</span> }
                 @else { <button class="btn" (click)="empezarPorte(p)">Empezar porte</button> }
-                <button class="btn primario" (click)="nuevoAlbaran(p)">Hacer albarán</button>
+                <button class="btn primario" (click)="nuevoAlbaran(p)">Hacer porte</button>
               }
             </div>
           </div>

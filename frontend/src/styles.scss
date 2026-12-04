@@ -551,3 +551,5 @@ body.desp-sin-scroll { overflow: hidden; }
 .desp-accion { border: 0; border-top: 1px solid var(--linea); background: var(--superficie); color: var(--acento); font-weight: 600;
   text-align: left; padding: 12px 16px; cursor: pointer; }
 .desp-accion:hover { background: var(--hundido); }
+
+.hoja-sec { font-family: var(--condensada); font-size: 1.15rem; margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--linea); }
