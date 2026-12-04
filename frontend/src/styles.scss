@@ -167,7 +167,9 @@ dl.kv dd { margin: 0; }
 .hoja-fondo { position: fixed; inset: 0; z-index: 40; background: rgba(10,16,20,.55); display: flex; align-items: flex-end; justify-content: center; }
 .hoja { background: var(--papel); width: 100%; max-width: 640px; max-height: 92%; overflow: auto; border-radius: 18px 18px 0 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
 @media (min-width: 1000px) { .hoja-fondo { align-items: center; } .hoja { border-radius: 18px; } }
-.hoja-cab { position: sticky; top: 0; background: var(--papel); display: flex; align-items: center; justify-content: space-between; padding: 14px 0 10px; }
+.hoja-cab { position: sticky; top: 0; z-index: 20; background: var(--papel); display: flex; align-items: center; justify-content: space-between;
+  margin: 0 -16px 6px; padding: 14px 16px 10px; border-bottom: 1px solid var(--linea); }
+.hoja-cab::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 40px; background: var(--papel); }
 .hoja-cab h2 { font-family: var(--condensada); font-size: 1.35rem; }
 .x { border: 0; background: none; font-size: 1.2rem; cursor: pointer; color: var(--apagado); padding: 6px 10px; }
 canvas.firma { display: block; width: 100%; height: 170px; background: #fff; border: 1px solid var(--linea); border-radius: 10px; touch-action: none; }
