@@ -1,5 +1,6 @@
+import { DesplegableComponent } from '../comun/desplegable.component';
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../core/auth.service';
@@ -14,7 +15,7 @@ interface FormUsuario {
 
 @Component({
   selector: 'app-equipo',
-  imports: [FormsModule],
+  imports: [FormsModule, DesplegableComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">Equipo</h1>
     @if (auth.encargado()) { <button class="btn primario" (click)="abrir()">Añadir</button> }</div>
@@ -48,8 +49,7 @@ interface FormUsuario {
         </div>
         <div class="dos">
           <label class="campo"><span>Camión habitual</span>
-            <select name="v" [(ngModel)]="f.vehiculo_id"><option value="">Ninguno</option>
-              @for (v of vehiculos(); track v.id) { <option [value]="v.id">{{ v.nombre }}</option> }</select></label>
+            <app-desplegable name="v" [(ngModel)]="f.vehiculo_id" [opciones]="opcVehiculos()" vacio="Ninguno" etiqueta="Camión habitual" /></label>
           <label class="campo"><span>Teléfono</span><input name="t" type="tel" [(ngModel)]="f.telefono"></label>
         </div>
         <h3>Caducidades</h3>
@@ -77,6 +77,7 @@ export class EquipoComponent {
 
   usuarios = signal<Usuario[]>([]);
   vehiculos = signal<Vehiculo[]>([]);
+  opcVehiculos = computed(() => this.vehiculos().filter(v => v.activo).map(v => ({ valor: v.id, texto: v.nombre, detalle: v.matricula && v.matricula !== v.nombre ? v.matricula : null })));
   form = signal<FormUsuario | null>(null);
   actual = signal<Usuario | null>(null);
   error = signal('');

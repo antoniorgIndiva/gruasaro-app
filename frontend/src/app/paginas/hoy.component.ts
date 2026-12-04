@@ -1,3 +1,4 @@
+import { DesplegableComponent } from '../comun/desplegable.component';
 import { Component, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -23,7 +24,7 @@ interface FichaEquipo {
 
 @Component({
   selector: 'app-hoy',
-  imports: [FormsModule, RouterLink, AlbaranFormComponent, AlbaranDetalleComponent, DecaComponent, MapaComponent, IconoComponent],
+  imports: [FormsModule, DesplegableComponent, RouterLink, AlbaranFormComponent, AlbaranDetalleComponent, DecaComponent, MapaComponent, IconoComponent],
   template: `
   <div class="hoy" [class.tablero]="auth.gestion()">
   <header class="hoy-cab">
@@ -293,10 +294,7 @@ interface FichaEquipo {
       <form class="hoja" (ngSubmit)="empezar()">
         <div class="hoja-cab"><h2>Empezar jornada</h2><button type="button" class="x" (click)="hoja.set(null)" aria-label="Cerrar">✕</button></div>
         <label class="campo"><span>Camión</span>
-          <select name="v" [(ngModel)]="vehiculoId" (ngModelChange)="cambiarVehiculo()" required>
-            <option value="">Elige camión</option>
-            @for (v of m.vehiculosActivos(); track v.id) { <option [value]="v.id">{{ v.nombre }}{{ v.matricula ? ' (' + v.matricula + ')' : '' }}</option> }
-          </select></label>
+          <app-desplegable name="v" [(ngModel)]="vehiculoId" (ngModelChange)="cambiarVehiculo()" [requerido]="true" [opciones]="m.opcVehiculos()" vacio="Elige camión" etiqueta="Camión" /></label>
         @if (ultimo()?.km != null && !editarKm()) {
           <div class="aviso info">
             Sales con {{ ultimo()!.km!.toLocaleString('es-ES') }} km, {{ ultimo()!.fuente === 'cartrack' ? 'leídos del cuentakilómetros (Cartrack)' : 'los del último cierre (' + fechaCorta(ultimo()!.fecha) + (ultimo()!.conductor ? ', ' + ultimo()!.conductor : '') + ')' }}.

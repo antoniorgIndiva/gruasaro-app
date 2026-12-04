@@ -1,3 +1,4 @@
+import { DesplegableComponent } from '../comun/desplegable.component';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,7 +15,7 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
 
 @Component({
   selector: 'app-camiones',
-  imports: [FormsModule, RecorridoComponent],
+  imports: [FormsModule, DesplegableComponent, RecorridoComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">Camiones</h1>
     @if (auth.gestion()) { <div class="fila"><button class="btn" (click)="importar()" [disabled]="importando()">{{ importando() ? 'Leyendo Cartrack…' : 'Traer de Cartrack' }}</button>
@@ -84,7 +85,7 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
         <label class="campo"><span>Nombre</span><input name="n" [(ngModel)]="f.nombre" required placeholder="Normalmente, la matrícula"></label>
         <div class="dos">
           <label class="campo"><span>Matrícula</span><input name="m" [(ngModel)]="f.matricula"></label>
-          <label class="campo"><span>Tipo</span><select name="t" [(ngModel)]="f.tipo">@for (t of tipos; track t) { <option [value]="t">{{ t }}</option> }</select></label>
+          <label class="campo"><span>Tipo</span><app-desplegable name="t" [(ngModel)]="f.tipo" [opciones]="opcTipos" etiqueta="Tipo" /></label>
         </div>
         <div class="dos">
           <label class="campo"><span>Marca</span><input name="ma" [(ngModel)]="f.marca"></label>
@@ -154,7 +155,7 @@ export class FlotaComponent {
   auth = inject(AuthService);
   private http = inject(HttpClient);
   private datos = inject(DatosService);
-  tipos = TIPOS;
+  tipos = TIPOS; opcTipos = TIPOS.map(t => ({ valor: t, texto: t }));
   docs = [['itv', 'ITV'], ['seguro', 'Seguro'], ['tacografo', 'Tacógrafo']] as const;
   vehiculos = signal<Vehiculo[]>([]);
   form = signal<(Partial<Vehiculo> & { activo: boolean }) | null>(null);

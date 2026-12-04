@@ -1,3 +1,4 @@
+import { DesplegableComponent } from './desplegable.component';
 import { Component, effect, inject, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MaestrosService } from '../core/maestros.service';
@@ -7,13 +8,10 @@ import { textoError } from '../core/util';
 /** Selector de cliente con alta rápida («＋ Nuevo cliente…») sin perder el formulario en el que se está. */
 @Component({
   selector: 'app-cliente-select',
-  imports: [FormsModule],
+  imports: [FormsModule, DesplegableComponent],
   template: `
-    <select [(ngModel)]="sel" [ngModelOptions]="{standalone: true}" (ngModelChange)="cambiar($event)" [required]="requerido()" aria-label="Cliente">
-      <option value="">Elige cliente</option>
-      @for (c of m.clientesActivos(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }
-      <option value="__nuevo__">＋ Nuevo cliente…</option>
-    </select>
+    <app-desplegable [(ngModel)]="sel" [ngModelOptions]="{standalone: true}" (ngModelChange)="cambiar($event)" [requerido]="requerido()"
+      [opciones]="m.opcClientes()" vacio="Elige cliente" etiqueta="Cliente" accion="＋ Nuevo cliente…" (accionPulsada)="cambiar('__nuevo__')" />
     @if (alta()) {
       <div class="hoja-fondo encima">
         <div class="hoja" role="dialog" aria-label="Nuevo cliente" (keydown.enter)="$event.preventDefault(); guardar()">

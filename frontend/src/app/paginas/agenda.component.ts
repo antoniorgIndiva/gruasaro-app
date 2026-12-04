@@ -1,3 +1,4 @@
+import { DesplegableComponent } from '../comun/desplegable.component';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ interface FormPorte {
 
 @Component({
   selector: 'app-agenda',
-  imports: [FormsModule, ClienteSelectComponent, DecaComponent],
+  imports: [FormsModule, DesplegableComponent, ClienteSelectComponent, DecaComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">Agenda</h1><button class="btn primario" (click)="abrir()">Nuevo porte</button></div>
   <div class="solo-escritorio">
@@ -92,10 +93,9 @@ interface FormPorte {
           <label class="campo"><span>Hora</span><input name="h" type="time" [(ngModel)]="f.hora"></label>
         </div>
         <div class="dos">
-          <label class="campo"><span>Conductor</span><select name="c" [(ngModel)]="f.conductor_id" (ngModelChange)="camionHabitual()" required><option value="">Elige conductor</option>
-            @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select></label>
-          <label class="campo"><span>Camión</span><select name="v" [(ngModel)]="f.vehiculo_id"><option value="">Sin indicar</option>
-            @for (v of m.vehiculosActivos(); track v.id) { <option [value]="v.id">{{ v.nombre }}</option> }</select></label>
+          <label class="campo"><span>Conductor</span><app-desplegable name="c" [(ngModel)]="f.conductor_id" (ngModelChange)="camionHabitual()" [requerido]="true"
+            [opciones]="m.opcConductores()" vacio="Elige conductor" etiqueta="Conductor" /></label>
+          <label class="campo"><span>Camión</span><app-desplegable name="v" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcVehiculos()" vacio="Sin indicar" etiqueta="Camión" /></label>
         </div>
         <label class="campo"><span>Cliente</span><app-cliente-select [(valor)]="f.cliente_id" /></label>
         <div class="campo"><span>Tipo</span><div class="seg" role="group">@for (t of tiposL; track t[0]) {

@@ -1,3 +1,4 @@
+import { DesplegableComponent } from '../comun/desplegable.component';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ import { SelectorMesComponent } from '../comun/selector-mes.component';
 import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-facturas',
-  imports: [FormsModule, SelectorMesComponent],
+  imports: [FormsModule, DesplegableComponent, SelectorMesComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">Facturas</h1><button class="btn primario" (click)="abrirNueva()">Nueva factura</button></div>
   <div class="aviso" style="margin-bottom:12px">Facturación sin Verifactu todavía: no usar con clientes reales hasta conectarla.</div>
@@ -48,8 +49,7 @@ import { mesLocal as mesActualSM } from '../core/util';
     <div class="hoja-fondo"><div class="hoja">
       <div class="hoja-cab"><h2>Nueva factura</h2><button class="x" (click)="nueva.set(false)" aria-label="Cerrar">✕</button></div>
       <div class="dos">
-        <label class="campo"><span>Cliente</span><select [(ngModel)]="clienteId" (ngModelChange)="cargarLineas()"><option value="">Elige cliente</option>
-          @for (c of m.clientesActivos(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }</select></label>
+        <label class="campo"><span>Cliente</span><app-desplegable [(ngModel)]="clienteId" (ngModelChange)="cargarLineas()" [opciones]="m.opcClientes()" vacio="Elige cliente" etiqueta="Cliente" /></label>
         <div class="campo"><span>Mes de los portes</span><app-selector-mes [mes]="mesFactura" (mesChange)="mesFactura = $event; cargarLineas()" [max]="mesActual" /></div>
       </div>
       @if (clienteId && !lineas().length) { <p class="nota">Este cliente no tiene portes sin facturar en ese mes.</p> }

@@ -1,3 +1,4 @@
+import { DesplegableComponent } from '../comun/desplegable.component';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -23,7 +24,7 @@ import { SelectorMesComponent } from '../comun/selector-mes.component';
 import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-gastos',
-  imports: [FormsModule, SelectorMesComponent],
+  imports: [FormsModule, DesplegableComponent, SelectorMesComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">{{ gestion ? 'Gastos' : 'Mis gastos' }}</h1><button class="btn primario" (click)="abrir()">Añadir gasto</button></div>
   <div class="fila envuelve">
@@ -76,15 +77,13 @@ import { mesLocal as mesActualSM } from '../core/util';
       </div>
       <div class="dos">
         <label class="campo"><span>Fecha</span><input name="f" type="date" [(ngModel)]="f.fecha" required></label>
-        <label class="campo"><span>Tipo</span><select name="c" [(ngModel)]="f.categoria" (ngModelChange)="cambiaTipo(f, $event)">@for (c of categorias; track c) { <option [value]="c">{{ c }}</option> }</select></label>
+        <label class="campo"><span>Tipo</span><app-desplegable name="c" [(ngModel)]="f.categoria" (ngModelChange)="cambiaTipo(f, $event)" [opciones]="opcCategorias" etiqueta="Tipo de gasto" /></label>
       </div>
       <label class="campo"><span>Total (€)</span><input name="t" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="f.total" required></label>
       <div class="dos">
-        <label class="campo"><span>Camión</span><select name="v" [(ngModel)]="f.vehiculo_id"><option value="">Ninguno</option>
-          @for (v of m.vehiculosActivos(); track v.id) { <option [value]="v.id">{{ v.nombre }}</option> }</select></label>
+        <label class="campo"><span>Camión</span><app-desplegable name="v" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcVehiculos()" vacio="Ninguno" etiqueta="Camión" /></label>
         @if (gestion) {
-          <label class="campo"><span>Conductor</span><select name="co" [(ngModel)]="f.conductor_id"><option value="">Ninguno</option>
-            @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select></label>
+          <label class="campo"><span>Conductor</span><app-desplegable name="co" [(ngModel)]="f.conductor_id" [opciones]="m.opcConductores()" vacio="Ninguno" etiqueta="Conductor" /></label>
         }
       </div>
       <div class="dos">
@@ -106,7 +105,7 @@ export class GastosComponent {
   gestion = this.auth.gestion();
   pendientes = signal<Gasto[]>([]);
   private http = inject(HttpClient); private datos = inject(DatosService); private sincro = inject(SincroService);
-  eur = eur; fechaCorta = fechaCorta; categorias = CATEGORIAS_GASTO; pagos = FORMAS_PAGO;
+  eur = eur; fechaCorta = fechaCorta; categorias = CATEGORIAS_GASTO; opcCategorias = CATEGORIAS_GASTO.map(c => ({ valor: c, texto: c })); pagos = FORMAS_PAGO;
   mes = signal(mesLocal()); gastos = signal<Gasto[]>([]); form = signal<FormGasto | null>(null);
   error = signal(''); armado = signal(false); leyendo = signal(false);
   total = computed(() => this.gastos().reduce((s, g) => s + +g.total, 0));

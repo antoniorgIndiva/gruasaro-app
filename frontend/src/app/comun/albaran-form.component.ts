@@ -1,3 +1,4 @@
+import { DesplegableComponent } from './desplegable.component';
 import { Component, OnInit, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../core/auth.service';
@@ -11,7 +12,7 @@ import { FirmaComponent } from './firma.component';
 /** Albarán digital: se guarda en el móvil y se envía solo (también sin cobertura). */
 @Component({
   selector: 'app-albaran-form',
-  imports: [FormsModule, FirmaComponent, ClienteSelectComponent],
+  imports: [FormsModule, DesplegableComponent, FirmaComponent, ClienteSelectComponent],
   template: `
   <div class="hoja-fondo">
     <form class="hoja" (ngSubmit)="guardar()">
@@ -46,11 +47,9 @@ import { FirmaComponent } from './firma.component';
       @if (!jornada()) {
         <div class="dos">
           @if (auth.gestion()) {
-            <label class="campo"><span>Conductor</span><select name="cond" [(ngModel)]="f.conductor_id">
-              @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select></label>
+            <label class="campo"><span>Conductor</span><app-desplegable name="cond" [(ngModel)]="f.conductor_id" [opciones]="m.opcConductores()" etiqueta="Conductor" /></label>
           }
-          <label class="campo"><span>Camión</span><select name="veh" [(ngModel)]="f.vehiculo_id"><option value="">Sin indicar</option>
-            @for (v of m.vehiculosActivos(); track v.id) { <option [value]="v.id">{{ v.nombre }}</option> }</select></label>
+          <label class="campo"><span>Camión</span><app-desplegable name="veh" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcVehiculos()" vacio="Sin indicar" etiqueta="Camión" /></label>
         </div>
         @if (auth.gestion()) { <label class="campo"><span>Fecha</span><input name="fecha" type="date" [(ngModel)]="f.fecha"></label> }
       }

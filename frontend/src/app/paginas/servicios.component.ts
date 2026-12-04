@@ -1,3 +1,4 @@
+import { DesplegableComponent } from '../comun/desplegable.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -16,15 +17,14 @@ import { SelectorMesComponent } from '../comun/selector-mes.component';
 import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-servicios',
-  imports: [FormsModule, AlbaranFormComponent, AlbaranDetalleComponent, SelectorMesComponent],
+  imports: [FormsModule, DesplegableComponent, AlbaranFormComponent, AlbaranDetalleComponent, SelectorMesComponent],
   template: `
   <div class="fila entre"><h1 class="titulo">{{ auth.gestion() ? 'Portes' : 'Mis portes' }}</h1>
     <button class="btn primario" (click)="nuevo.set(true)">{{ auth.gestion() ? 'Añadir' : 'Nuevo porte' }}</button></div>
   <div class="fila envuelve">
     <app-selector-mes [mes]="mes()" (mesChange)="cambiarMes($event)" [max]="mesActual" />
     @if (auth.gestion()) {
-      <select class="chip" [ngModel]="conductor()" (ngModelChange)="conductor.set($event)" aria-label="Conductor"><option value="">Todos los conductores</option>
-        @for (u of m.conductores(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }</select>
+      <app-desplegable estilo="chip" [ngModel]="conductor()" (ngModelChange)="conductor.set($event)" [opciones]="m.opcConductores()" vacio="Todos los conductores" etiqueta="Conductor" />
     }
   </div>
   <div class="chips">@for (c of filtrosVisibles(); track c[0]) { <button class="chip" [attr.aria-pressed]="filtro() === c[0]" (click)="filtro.set(c[0])">{{ c[1] }}</button> }</div>

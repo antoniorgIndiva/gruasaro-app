@@ -23,6 +23,14 @@ export class MaestrosService {
   readonly fichajes = computed(() => !!this.empresa()?.fichajes_activo);
   readonly conductores = computed(() => this.usuarios().filter(u => u.activo && u.roles.includes('conductor')));
 
+  /** Opciones listas para los selectores. */
+  readonly opcVehiculos = computed(() => this.vehiculosActivos().map(v => ({ valor: v.id, texto: v.nombre,
+    detalle: [v.matricula && v.matricula !== v.nombre ? v.matricula : null, [v.marca, v.modelo].filter(Boolean).join(' ') || v.tipo].filter(Boolean).join(' · ') || null })));
+  readonly opcConductores = computed(() => this.conductores().map(u => ({ valor: u.id, texto: u.nombre,
+    detalle: u.vehiculo_id ? `Camión ${this.nombreVehiculo(u.vehiculo_id)}` : null })));
+  readonly opcClientes = computed(() => this.clientesActivos().map(c => ({ valor: c.id, texto: c.nombre,
+    detalle: [c.poblacion, c.cif].filter(Boolean).join(' · ') || null })));
+
   async cargar() {
     const t = <T>(url: string, clave: string, s: (v: T) => void) => this.datos.obtener<T>(url, clave).then(r => s(r.datos)).catch(() => {});
     await Promise.all([

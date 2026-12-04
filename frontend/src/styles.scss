@@ -152,7 +152,12 @@ dl.kv dd { margin: 0; }
 .campo { display: block; margin-bottom: 12px; }
 .campo > span { display: block; font-size: .88rem; font-weight: 600; margin-bottom: 4px; }
 .campo small { display: block; font-size: .8rem; color: var(--apagado); margin-top: 3px; }
-.campo input, .campo select, .campo textarea { width: 100%; border: 1px solid var(--linea); background: var(--superficie); border-radius: 10px; padding: 11px 12px; min-height: 46px; }
+.campo input, .campo select, .campo textarea { width: 100%; border: 1px solid var(--linea); background: var(--superficie); border-radius: 10px; padding: 11px 12px; min-height: 46px;
+  transition: border-color .15s, box-shadow .15s; }
+.campo input:hover, .campo textarea:hover { border-color: color-mix(in srgb, var(--acento) 45%, var(--linea)); }
+.campo input:focus, .campo textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent); }
+.campo input[type=date], .campo input[type=time] { appearance: none; -webkit-appearance: none; }
+.campo input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .6; }
 .campo textarea { min-height: 76px; resize: vertical; }
 .check { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
 .check input { width: 20px; height: 20px; accent-color: var(--acento); }
@@ -205,7 +210,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 a.btn.primario { color: var(--acento-tinta); }
 a.item { text-decoration: none; color: inherit; }
 .item .ico { width: 28px; display: grid; place-items: center; color: var(--acento); }
-select.chip { padding: 6px 10px; }
+
 .mapa { height: 340px; border-radius: 14px; overflow: hidden; border: 1px solid var(--linea); background: var(--hundido); }
 
 .marca-camion { width: 34px; height: 34px; border-radius: 50%; color: #fff; font: 700 15px/30px var(--condensada); text-align: center; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
@@ -500,3 +505,49 @@ app-selector-mes { display: inline-block; }
 .ben-tipo { margin-bottom: 10px; font-size: .92rem; }
 .rojo { color: #C92A2A; } .verde { color: #2B8A3E; }
 @media (min-width: 1000px) { .ben-cols { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+
+/* Selector propio (app-desplegable) */
+app-desplegable { display: block; position: relative; }
+app-desplegable.chip-sel { display: inline-block; flex: none; }
+.desp-boton { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer;
+  border: 1px solid var(--linea); background: var(--superficie); border-radius: 10px; padding: 8px 12px; transition: border-color .15s, box-shadow .15s; }
+.desp-boton:hover:not(:disabled) { border-color: color-mix(in srgb, var(--acento) 45%, var(--linea)); }
+.desp-boton:focus-visible, app-desplegable.abierto .desp-boton { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent); }
+.desp-boton:disabled { opacity: .55; cursor: default; }
+.desp-boton.vacio .desp-valor { color: var(--apagado); }
+.desp-valor { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.desp-valor > span, .desp-valor small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desp-valor small { font-size: .78rem; color: var(--apagado); margin: 0; }
+.desp-flecha { flex: none; color: var(--apagado); transition: transform .2s; }
+app-desplegable.abierto .desp-flecha { transform: rotate(180deg); color: var(--acento); }
+.desp-boton.chip { min-height: 0; width: auto; border-radius: 999px; padding: 6px 10px 6px 14px; font-size: .9rem; gap: 6px; }
+.desp-boton.chip:not(.vacio) { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.desp-boton.chip:not(.vacio) .desp-flecha { color: inherit; }
+.desp-boton.chip.vacio .desp-valor { color: inherit; }
+
+.desp-panel { position: fixed; z-index: 70; display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--linea);
+  border-radius: 12px; box-shadow: 0 14px 38px rgba(10, 20, 30, .18), 0 2px 6px rgba(10, 20, 30, .08); overflow: hidden; animation: desp-entra .14s ease-out; }
+@keyframes desp-entra { from { opacity: 0; transform: translateY(-4px) scale(.99); } }
+.desp-panel.hoja-movil { left: 0; right: 0; width: auto !important; border-radius: 18px 18px 0 0; border: 0; padding-bottom: env(safe-area-inset-bottom);
+  animation: desp-sube .2s ease-out; box-shadow: 0 -10px 30px rgba(0,0,0,.2); }
+@keyframes desp-sube { from { transform: translateY(100%); } }
+.desp-fondo { position: fixed; inset: 0; z-index: 69; background: rgba(10,16,20,.45); animation: desp-fundido .2s; }
+@keyframes desp-fundido { from { opacity: 0; } }
+body.desp-sin-scroll { overflow: hidden; }
+.desp-cab { display: flex; align-items: center; justify-content: space-between; padding: 12px 8px 6px 18px; }
+.desp-cab b { font-family: var(--condensada); font-size: 1.25rem; }
+.desp-buscar { display: flex; align-items: center; gap: 8px; margin: 8px 8px 4px; padding: 0 10px; border-radius: 9px; background: var(--hundido); color: var(--apagado); }
+.desp-buscar input { flex: 1; border: 0 !important; background: none !important; min-height: 40px !important; padding: 0 !important; box-shadow: none !important; outline: none; color: var(--tinta); }
+.desp-lista { list-style: none; margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; flex: 1; }
+.desp-lista li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; min-height: 42px; }
+.desp-lista li.activo { background: var(--hundido); }
+.desp-lista li.sel { color: var(--acento); font-weight: 600; }
+.desp-lista li.sel svg { flex: none; }
+.desp-lista li.nada .desp-txt { color: var(--apagado); font-style: italic; }
+.desp-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.desp-txt small { font-size: .78rem; color: var(--apagado); font-weight: 400; margin: 0; }
+.desp-sin { color: var(--apagado); cursor: default !important; justify-content: center; font-size: .9rem; }
+.hoja-movil .desp-lista li { min-height: 52px; font-size: 1.02rem; padding: 10px 12px; }
+.desp-accion { border: 0; border-top: 1px solid var(--linea); background: var(--superficie); color: var(--acento); font-weight: 600;
+  text-align: left; padding: 12px 16px; cursor: pointer; }
+.desp-accion:hover { background: var(--hundido); }

@@ -1,3 +1,4 @@
+import { DesplegableComponent } from '../comun/desplegable.component';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,7 @@ import { SelectorMesComponent } from '../comun/selector-mes.component';
 import { mesLocal as mesActualSM } from '../core/util';
 @Component({
   selector: 'app-fichajes',
-  imports: [FormsModule, SelectorMesComponent],
+  imports: [FormsModule, DesplegableComponent, SelectorMesComponent],
   template: `
   <h1 class="titulo">{{ auth.gestion() ? 'Fichajes' : 'Mis fichajes' }}</h1>
 
@@ -82,7 +83,7 @@ import { mesLocal as mesActualSM } from '../core/util';
         <p class="nota">Queda registrado como corrección, con tu nombre, la fecha y el motivo. No borra nada.</p>
         <div class="dos">
           <label class="campo"><span>Tipo</span>
-            <select name="t" [(ngModel)]="corr.tipo">@for (k of tipos; track k) { <option [value]="k">{{ etiquetas[k] }}</option> }</select></label>
+            <app-desplegable name="t" [(ngModel)]="corr.tipo" [opciones]="opcTipos" etiqueta="Tipo" /></label>
           <label class="campo"><span>Hora</span><input name="h" type="time" [(ngModel)]="corr.hora" required></label>
         </div>
         <label class="campo"><span>Día</span><input name="d" type="date" [(ngModel)]="corr.dia" required></label>
@@ -103,6 +104,7 @@ export class FichajesComponent {
   etiquetas: Record<TipoFichaje, string> = { entrada: 'Entrada', pausa: 'Pausa', reanudar: 'Vuelta', salida: 'Salida' };
   et = (t: string) => this.etiquetas[t as TipoFichaje] ?? t;
   tipos: TipoFichaje[] = ['entrada', 'pausa', 'reanudar', 'salida'];
+  opcTipos = this.tipos.map(k => ({ valor: k, texto: this.etiquetas[k] }));
 
   usuarios = signal<Usuario[]>([]);
   usuarioId = signal(this.auth.usuario()!.id);
