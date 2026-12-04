@@ -29,7 +29,7 @@ import { mesLocal as mesActualSM } from '../core/util';
     </div>
   </section>
   <div class="kpis">
-    <div class="kpi lead"><b>{{ eur(pendiente()) }}</b><span>pendiente de cobro en {{ pendientes().length }} facturas</span></div>
+    <div class="kpi lead"><b>{{ eur(pendiente()) }}</b><span>pendiente de cobro en {{ pendientes().length }} facturas, IVA incluido</span></div>
     <div class="kpi"><b>{{ eur(vencido()) }}</b><span>vencido ({{ vencidas().length }})</span></div>
     <div class="kpi"><b>{{ eur(cobradoMes()) }}</b><span>cobrado este mes</span></div>
   </div>

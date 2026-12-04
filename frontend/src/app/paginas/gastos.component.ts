@@ -37,7 +37,7 @@ import { mesLocal as mesActualSM } from '../core/util';
       Si te equivocas, avisa a la oficina para que lo corrija.</p>
   }
   <div class="kpis">
-    <div class="kpi lead"><b>{{ eur(total()) }}</b><span>{{ gestion ? 'gastado' : 'apuntado' }} en {{ gastos().length }} apuntes</span></div>
+    <div class="kpi lead"><b>{{ eur(total()) }}</b><span>{{ gestion ? 'gastado' : 'apuntado' }} en {{ gastos().length }} apuntes, IVA incluido@if (gestion) { ({{ eur(total() - ivaSop()) }} sin IVA) }</span></div>
     @if (gestion) {
       <div class="kpi"><b>{{ porTipo().length ? porTipo()[0][0] : '—' }}</b><span>mayor partida</span></div>
     }

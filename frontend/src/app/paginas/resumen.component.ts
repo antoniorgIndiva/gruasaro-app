@@ -19,10 +19,9 @@ import { mesLocal as mesActualSM } from '../core/util';
     <div class="kpis">
       <div class="kpi lead"><b>{{ eur(r.por_facturar.importe) }}</b><span>por facturar en {{ r.por_facturar.albaranes }} portes</span></div>
       <div class="kpi"><b>{{ eur(r.pendiente_cobro.importe) }}</b><span>pendiente de cobro{{ r.pendiente_cobro.vencidas ? ', ' + r.pendiente_cobro.vencidas + ' vencidas' : '' }}</span></div>
-      <div class="kpi"><b>{{ eur(r.servicios_mes.importe) }}</b><span>en {{ r.servicios_mes.albaranes }} portes este mes</span></div>
+      <div class="kpi"><b>{{ eur(r.servicios_mes.importe) }}</b><span>en {{ r.servicios_mes.albaranes }} portes este mes, sin IVA</span></div>
       @if (auth.encargado()) {
         <div class="kpi"><b>{{ r.km_mes.toLocaleString('es-ES') }}</b><span>km recorridos</span></div>
-        <div class="kpi"><b>{{ eur(r.gastos_mes) }}</b><span>gastos del mes</span></div>
       }
     </div>
     @if (r.por_facturar.albaranes) { <a class="btn primario bloque" routerLink="/facturas">Facturar portes pendientes</a> }

@@ -2,7 +2,7 @@ import { Component, ElementRef, OnDestroy, computed, effect, inject, input, outp
 import { DatosService } from '../core/datos.service';
 import { eur, mesLocal } from '../core/util';
 
-interface MesBen { mes: string; ingresos: number | null; gastos: number | null; beneficio: number | null; }
+interface MesBen { mes: string; ingresos: number | null; gastos: number | null; beneficio: number | null; ingresos_con_iva?: number | null; gastos_con_iva?: number | null; }
 interface Beneficios {
   mes: string; serie: MesBen[]; actual: MesBen; anterior: MesBen | null;
   por_camion: { vehiculo_id: string | null; nombre: string; portes: number; ingresos: number; gastos: number; beneficio: number }[];
@@ -20,8 +20,8 @@ const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Ju
     <section class="panel ben">
       <div class="panel-cab"><h2>Ingresos y gastos</h2><span class="nota">{{ enCurso() ? 'Mes en curso, hasta hoy · ' : '' }}sin IVA</span></div>
       <div class="ben-kpis">
-        <div><span>Ingresos</span><b>{{ eur(d.actual.ingresos ?? 0) }}</b>@if (d.anterior) { <small [class.sube]="dif('ingresos') >= 0" [class.baja]="dif('ingresos') < 0">{{ flecha('ingresos') }}</small> }</div>
-        <div><span>Gastos</span><b>{{ eur(d.actual.gastos ?? 0) }}</b>@if (d.anterior) { <small [class.baja]="dif('gastos') > 0" [class.sube]="dif('gastos') <= 0">{{ flecha('gastos') }}</small> }</div>
+        <div><span>Ingresos sin IVA</span><b>{{ eur(d.actual.ingresos ?? 0) }}</b><small class="con-iva">Con IVA: {{ eur(d.actual.ingresos_con_iva ?? 0) }}</small>@if (d.anterior) { <small [class.sube]="dif('ingresos') >= 0" [class.baja]="dif('ingresos') < 0">{{ flecha('ingresos') }}</small> }</div>
+        <div><span>Gastos sin IVA</span><b>{{ eur(d.actual.gastos ?? 0) }}</b><small class="con-iva">Con IVA: {{ eur(d.actual.gastos_con_iva ?? 0) }} (lo que sale en Gastos)</small>@if (d.anterior) { <small [class.baja]="dif('gastos') > 0" [class.sube]="dif('gastos') <= 0">{{ flecha('gastos') }}</small> }</div>
         <div class="ben-total" [class.neg]="(d.actual.beneficio ?? 0) < 0"><span>Beneficio</span><b>{{ eur(d.actual.beneficio ?? 0) }}</b>@if (d.anterior) { <small [class.sube]="dif('beneficio') >= 0" [class.baja]="dif('beneficio') < 0">{{ flecha('beneficio') }}</small> }</div>
       </div>
 
@@ -47,8 +47,9 @@ const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Ju
           } @empty { <p class="nota">No hay gastos este mes.</p> }
         </div>
       </div>
-      <p class="nota">Ingresos: importe de los portes hechos en el mes (albaranes, sin IVA), estén o no facturados. Gastos: lo apuntado en Gastos
-        más el gasoil y los peajes de las jornadas, quitado el IVA. Los gastos sin camión cuentan como generales.</p>
+      <p class="nota">Todo sin IVA, porque el IVA no es ni ingreso ni gasto: el que cobras en las facturas se paga a Hacienda y el de los gastos se descuenta.
+        <b>Ingresos</b>: portes hechos en el mes (por la fecha del porte), estén o no facturados; por eso no coincide con las facturas emitidas en el mes, que van con IVA y pueden llevar portes de otros meses.
+        <b>Gastos</b>: lo apuntado en Gastos (que se ve con IVA), quitado el IVA. Los gastos sin camión cuentan como generales.</p>
     </section>
   } @else if (error()) { <p class="nota">{{ error() }}</p> }`,
 })

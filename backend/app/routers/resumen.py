@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..deps import GESTION, con_rol
 from ..fichajes import fecha_local
-from ..models import Albaran, Factura, Jornada, Usuario, Vehiculo
+from ..models import Empresa, Albaran, Factura, Jornada, Usuario, Vehiculo
 from .gastos import gastos_mes
 
 router = APIRouter(prefix="/api/resumen", tags=["resumen"])
@@ -87,15 +87,20 @@ def beneficios(mes: str | None = None, _: Usuario = Depends(con_rol("encargado")
     y, m = (int(x) for x in mes.split("-"))
     base = lambda g: float(g.total) / (1 + float(g.iva_pct or 0) / 100)
     actual_hoy = hoy.strftime("%Y-%m")
+    emp = db.scalars(select(Empresa)).first()
+    iva_ventas = float(emp.iva_pct) if emp and emp.iva_pct is not None else 21.0
 
     def datos_mes(yy: int, mm: int) -> dict:
         clave = f"{yy}-{mm:02d}"
         if clave > actual_hoy:  # meses que aún no han llegado: sin datos
-            return {"mes": clave, "ingresos": None, "gastos": None, "beneficio": None}
+            return {"mes": clave, "ingresos": None, "gastos": None, "beneficio": None, "ingresos_con_iva": None, "gastos_con_iva": None}
         ini, fin = date(yy, mm, 1), date(yy, mm, calendar.monthrange(yy, mm)[1])
         ingresos = sum(float(a.importe) for a in db.scalars(select(Albaran).where(Albaran.fecha >= ini, Albaran.fecha <= fin)).all())
-        gastos = sum(base(g) for g in gastos_mes(db, clave))
-        return {"mes": clave, "ingresos": round(ingresos, 2), "gastos": round(gastos, 2), "beneficio": round(ingresos - gastos, 2)}
+        gs = gastos_mes(db, clave)
+        gastos = sum(base(g) for g in gs)
+        # Para cuadrar con Facturas y Gastos, que muestran importes con IVA
+        return {"mes": clave, "ingresos": round(ingresos, 2), "gastos": round(gastos, 2), "beneficio": round(ingresos - gastos, 2),
+                "ingresos_con_iva": round(ingresos * (1 + iva_ventas / 100), 2), "gastos_con_iva": round(sum(float(g.total) for g in gs), 2)}
 
     serie = [datos_mes(y, mm) for mm in range(1, 13)]
     actual = serie[m - 1]
