@@ -286,8 +286,6 @@ def pdf_resumen_facturas(mes: date, del_mes: list[dict], anteriores: list[dict],
 
     story.append(P(f"<b>Facturas de {MESES[mes.month - 1]} de {mes.year}</b> ({len(del_mes)})", s=11, l=14, c=AZUL)); story.append(Spacer(1, 2 * mm))
     story.append(tabla(del_mes) if del_mes else P("No se emitieron facturas este mes.", c=GRIS))
-    story += [Spacer(1, 5 * mm), P("Marca la casilla «Pagada» al comprobar el cobro en el banco y después márcala como cobrada en la app. "
-                                   "Vence: fecha de la factura más los días para pagar de cada cliente (ficha del cliente).", s=8, c=GRIS)]
 
     def pie(c: Canvas, d):
         c.saveState(); c.setFont("Helvetica", 7.5); c.setFillColor(GRIS)
