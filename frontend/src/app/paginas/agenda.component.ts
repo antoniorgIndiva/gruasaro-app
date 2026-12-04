@@ -178,7 +178,7 @@ export class AgendaComponent {
       cliente_id: p?.cliente_id ?? '', tipo: p?.tipo ?? 'entrega', maquina: p?.maquina ?? '', ctr: p?.ctr ?? '', maq: p?.maq ?? '',
       origen: p?.origen ?? '', destino: p?.destino ?? '', importe: p?.importe ?? null, concepto: p?.concepto ?? '', notas: p?.notas ?? '', emitir_deca: !p?.deca_numero });
   }
-  camionHabitual() { const f = this.form()!; const u = this.m.usuario(f.conductor_id); if (u?.vehiculo_id) f.vehiculo_id = u.vehiculo_id; }
+  camionHabitual() { const f = this.form()!; const v = this.m.camionDe(f.conductor_id); if (v) f.vehiculo_id = v; }
 
   async guardar() {
     const f = this.form()!; this.error.set('');

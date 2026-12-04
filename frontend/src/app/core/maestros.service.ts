@@ -26,8 +26,9 @@ export class MaestrosService {
   /** Opciones listas para los selectores. */
   readonly opcVehiculos = computed(() => this.vehiculosActivos().map(v => ({ valor: v.id, texto: v.nombre,
     detalle: [v.matricula && v.matricula !== v.nombre ? v.matricula : null, [v.marca, v.modelo].filter(Boolean).join(' ') || v.tipo].filter(Boolean).join(' · ') || null })));
-  readonly opcConductores = computed(() => this.conductores().map(u => ({ valor: u.id, texto: u.nombre,
-    detalle: u.vehiculo_id ? `Camión ${this.nombreVehiculo(u.vehiculo_id)}` : null })));
+  readonly opcConductores = computed(() => this.conductores().map(u => ({ valor: u.id, texto: u.nombre })));
+  /** Camión habitual de un usuario (el asignado en Equipo), si sigue activo. */
+  camionDe(usuarioId: string | null | undefined) { const v = this.usuario(usuarioId)?.vehiculo_id; return v && this.vehiculosActivos().some(x => x.id === v) ? v : ''; }
   readonly opcClientes = computed(() => this.clientesActivos().map(c => ({ valor: c.id, texto: c.nombre,
     detalle: [c.poblacion, c.cif].filter(Boolean).join(' · ') || null })));
 

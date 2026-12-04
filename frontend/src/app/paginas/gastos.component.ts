@@ -83,7 +83,7 @@ import { mesLocal as mesActualSM } from '../core/util';
       <div class="dos">
         <label class="campo"><span>Camión</span><app-desplegable name="v" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcVehiculos()" vacio="Ninguno" etiqueta="Camión" /></label>
         @if (gestion) {
-          <label class="campo"><span>Conductor</span><app-desplegable name="co" [(ngModel)]="f.conductor_id" [opciones]="m.opcConductores()" vacio="Ninguno" etiqueta="Conductor" /></label>
+          <label class="campo"><span>Conductor</span><app-desplegable name="co" [(ngModel)]="f.conductor_id" (ngModelChange)="ponerCamion(f)" [opciones]="m.opcConductores()" vacio="Ninguno" etiqueta="Conductor" /></label>
         }
       </div>
       <div class="dos">
@@ -113,6 +113,9 @@ export class GastosComponent {
   private agrupar = (k: (g: Gasto) => string) => { const m = new Map<string, number>(); for (const g of this.gastos()) m.set(k(g), (m.get(k(g)) ?? 0) + +g.total); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
   /** Proveedores ya usados, para elegirlos sin escribir. */
   proveedoresUsados = computed(() => [...new Set([PROVEEDOR_GASOIL, ...this.gastos().map(g => g.proveedor).filter((p): p is string => !!p)])]);
+  /** Al elegir conductor se pone su camión habitual. */
+  ponerCamion(f: FormGasto) { const v = this.m.camionDe(f.conductor_id); if (v) f.vehiculo_id = v; }
+
   cambiaTipo(f: FormGasto, tipo: string) {
     // El gasoil siempre se echa en el mismo sitio: se rellena solo (se puede cambiar)
     if (tipo === 'Gasoil' && !f.proveedor) f.proveedor = PROVEEDOR_GASOIL;
@@ -131,9 +134,10 @@ export class GastosComponent {
 
   async abrir(g?: Gasto) {
     this.error.set(''); this.armado.set(false);
+    const yo = this.auth.usuario()?.id ?? '';
     this.form.set({ id: g?.id, fecha: g?.fecha ?? diaLocal(), categoria: g?.categoria ?? 'Gasoil', total: g ? +g.total : null, iva_pct: g ? +g.iva_pct : 21,
-      vehiculo_id: g?.vehiculo_id ?? (this.gestion ? '' : this.t.jornada()?.vehiculo_id ?? this.auth.usuario()?.vehiculo_id ?? ''),
-      conductor_id: g?.conductor_id ?? '', proveedor: g?.proveedor ?? '', num_factura: g?.num_factura ?? '',
+      vehiculo_id: g?.vehiculo_id ?? this.t.jornada()?.vehiculo_id ?? this.m.camionDe(yo),
+      conductor_id: g?.conductor_id ?? (this.m.conductores().some(u => u.id === yo) ? yo : ''), proveedor: g?.proveedor ?? '', num_factura: g?.num_factura ?? '',
       pago: g?.pago ?? '', notas: g?.notas ?? '', foto: null });
     if (!g) this.cambiaTipo(this.form()!, 'Gasoil');
     if (g?.con_foto) { const u = await this.arch.blob(`/api/gastos/${g.id}/foto`).then(b => new Promise<string>(r => { const fr = new FileReader(); fr.onload = () => r(fr.result as string); fr.readAsDataURL(b); })).catch(() => null); this.form.update(f => f && { ...f, foto: u, fotoExistente: true } as any); }

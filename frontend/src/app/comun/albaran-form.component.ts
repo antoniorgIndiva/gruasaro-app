@@ -47,7 +47,7 @@ import { FirmaComponent } from './firma.component';
       @if (!jornada()) {
         <div class="dos">
           @if (auth.gestion()) {
-            <label class="campo"><span>Conductor</span><app-desplegable name="cond" [(ngModel)]="f.conductor_id" [opciones]="m.opcConductores()" etiqueta="Conductor" /></label>
+            <label class="campo"><span>Conductor</span><app-desplegable name="cond" [(ngModel)]="f.conductor_id" (ngModelChange)="ponerCamion()" [opciones]="m.opcConductores()" etiqueta="Conductor" /></label>
           }
           <label class="campo"><span>Camión</span><app-desplegable name="veh" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcVehiculos()" vacio="Sin indicar" etiqueta="Camión" /></label>
         </div>
@@ -95,8 +95,11 @@ export class AlbaranFormComponent implements OnInit {
     if (p) Object.assign(this.f, { cliente_id: p.cliente_id, tipo: p.tipo, maquina: p.maquina ?? '', ctr: p.ctr ?? '', maq: p.maq ?? '',
       origen: p.origen ?? '', destino: p.destino ?? '', importe: p.importe ?? null, concepto: p.concepto ?? '' });
     this.f.conductor_id = this.auth.usuario()?.id ?? '';
-    this.f.vehiculo_id = this.jornada()?.vehiculo_id ?? p?.vehiculo_id ?? '';
+    this.f.vehiculo_id = this.jornada()?.vehiculo_id ?? p?.vehiculo_id ?? this.m.camionDe(this.f.conductor_id);
   }
+
+  /** Al cambiar de conductor se pone su camión habitual. */
+  ponerCamion() { const v = this.m.camionDe(this.f.conductor_id); if (v) this.f.vehiculo_id = v; }
 
   async fotosElegidas(ev: Event) {
     const inp = ev.target as HTMLInputElement;
