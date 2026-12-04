@@ -50,7 +50,7 @@ import { FirmaComponent } from './firma.component';
         <textarea name="concepto" rows="2" [ngModel]="f.concepto || conceptoAuto(f, f.fecha, f.horas_espera)"
           (ngModelChange)="f.concepto = $event.trim() === conceptoAuto(f, f.fecha, f.horas_espera) ? '' : $event"></textarea>
         @if (f.concepto) { <small>Escrito a mano. <button type="button" class="enlace" (click)="f.concepto = ''">Volver a rellenarlo solo</button></small> }
-        @else { <small>Se rellena solo con el tipo, la máquina, el origen, el destino y la fecha. Puedes cambiarlo.</small> }</label>
+        @else { <small>Se rellena solo con el tipo, la máquina, el origen y el destino. Puedes cambiarlo.</small> }</label>
 
       <h3 class="hoja-sec">Al hacer el porte</h3>
       <div class="dos">

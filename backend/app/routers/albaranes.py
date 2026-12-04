@@ -37,7 +37,6 @@ def concepto(a: Albaran) -> str:
         t += f", de {a.origen} a {a.destino}"
     elif a.origen or a.destino:
         t += f", {'en ' + a.origen if a.origen else 'a ' + a.destino}"
-    t += f", {a.fecha:%d/%m/%Y}"
     if float(a.horas_espera or 0):
         t += f", {float(a.horas_espera):g} h de espera"
     return t

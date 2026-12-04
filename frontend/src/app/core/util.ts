@@ -81,14 +81,13 @@ export function comprimirImagen(f: File, lado = 1000, calidad = 0.65): Promise<s
 
 /** Concepto que sale en el albarán si no se escribe uno (igual que lo compone el servidor). */
 export function conceptoAuto(x: { tipo: string; maquina?: string | null; ctr?: string | null; maq?: string | null; origen?: string | null; destino?: string | null },
-                             fecha?: string | null, horas?: number | null): string {
+                             _fecha?: string | null, horas?: number | null): string {
   const tipos: Record<string, string> = { entrega: 'Entrega', recogida: 'Recogida', traslado: 'Traslado' };
   let t = `${tipos[x.tipo] ?? 'Servicio'} de ${x.maquina || 'maquinaria'}`;
   const mats = [x.ctr, x.maq].filter(Boolean).join(' y ');
   if (mats) t += ` (${mats})`;
   if (x.origen && x.destino) t += `, de ${x.origen} a ${x.destino}`;
   else if (x.origen || x.destino) t += x.origen ? `, en ${x.origen}` : `, a ${x.destino}`;
-  if (fecha) { const [a, m, d] = fecha.split('-'); t += `, ${d}/${m}/${a}`; }
   if (horas) t += `, ${horas} h de espera`;
   return t;
 }

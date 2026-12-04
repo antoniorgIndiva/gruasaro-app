@@ -115,7 +115,7 @@ interface FormPorte {
           <textarea name="cpt" rows="2" [ngModel]="f.concepto || conceptoAuto(f, f.fecha)"
             (ngModelChange)="f.concepto = $event.trim() === conceptoAuto(f, f.fecha) ? '' : $event"></textarea>
           @if (f.concepto) { <small>Escrito a mano. <button type="button" class="enlace" (click)="f.concepto = ''">Volver a rellenarlo solo</button></small> }
-          @else { <small>Se rellena solo con el tipo, la máquina, el origen, el destino y la fecha. Puedes cambiarlo.</small> }</label>
+          @else { <small>Se rellena solo con el tipo, la máquina, el origen y el destino. Puedes cambiarlo.</small> }</label>
         <label class="campo"><span>Notas para el conductor</span><textarea name="n" [(ngModel)]="f.notas" placeholder="Contacto en destino, accesos, horario de la finca…"></textarea></label>
         @if (!actual()?.deca_numero) { <label class="check"><input type="checkbox" name="dc" [(ngModel)]="f.emitir_deca"> Emitir el DeCA al guardar</label> }
         @if (error()) { <p class="error">{{ error() }}</p> }
