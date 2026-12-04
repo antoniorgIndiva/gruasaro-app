@@ -109,8 +109,8 @@ interface FormPorte {
           <label class="campo"><span>Origen</span><input name="o" [(ngModel)]="f.origen" placeholder="Dónde se carga"></label>
           <label class="campo"><span>Destino</span><input name="d" [(ngModel)]="f.destino" placeholder="Dónde se descarga"></label>
         </div>
-        <label class="campo"><span>Importe (€)</span><input name="i" type="number" step="0.01" min="0" [(ngModel)]="f.importe" placeholder="Según tarifa">
-          <small>Vacío: según la tarifa del cliente.</small></label>
+        <label class="campo"><span>Importe (€)</span><input name="i" type="number" step="0.01" min="0" [(ngModel)]="f.importe" placeholder="Precio del porte, sin IVA">
+          <small>Si aún no lo sabes, déjalo vacío: lo pone el conductor al hacer el porte.</small></label>
         <label class="campo"><span>Concepto para el albarán</span>
           <textarea name="cpt" rows="2" [ngModel]="f.concepto || conceptoAuto(f, f.fecha)"
             (ngModelChange)="f.concepto = $event.trim() === conceptoAuto(f, f.fecha) ? '' : $event"></textarea>

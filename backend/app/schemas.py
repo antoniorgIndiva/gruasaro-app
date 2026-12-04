@@ -343,7 +343,7 @@ class AlbaranIn(Base_):
     concepto: str | None = Field(None, max_length=600)
     km: float = Field(0, ge=0, le=5000)
     horas_espera: float = Field(0, ge=0, le=48)
-    importe: float | None = Field(None, ge=0)         # vacío: según tarifa del cliente
+    importe: float | None = Field(None, ge=0)         # lo pone el conductor
     receptor: str | None = Field(None, max_length=120)
     receptor_dni: str | None = Field(None, max_length=15)
     observaciones: str | None = None

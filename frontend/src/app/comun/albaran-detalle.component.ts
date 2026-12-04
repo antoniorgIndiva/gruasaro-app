@@ -36,7 +36,7 @@ import { eur, fechaLarga, rutaTxt, textoError, conceptoAuto } from '../core/util
           <dt>Conductor</dt><dd>{{ m.nombreUsuario(a().conductor_id) }}</dd>
           <dt>Camión</dt><dd>{{ m.nombreVehiculo(a().vehiculo_id) }}</dd>
           <dt>Receptor</dt><dd>{{ a().receptor || '—' }}{{ a().receptor_dni ? ' (' + a().receptor_dni + ')' : '' }}</dd>
-          <dt>Importe</dt><dd><b>{{ eur(a().importe) }}</b> <span class="nota">{{ a().importe_manual ? 'pactado' : 'según tarifa' }}</span></dd>
+          <dt>Importe</dt><dd>@if (+a().importe) { <b>{{ eur(a().importe) }}</b> } @else { <span class="pill aviso-p">Sin importe</span> }</dd>
         </dl>
         @if (a().observaciones) { <p><b>Observaciones:</b> {{ a().observaciones }}</p> }
         @if (fotos().length) { <div class="fotos">@for (f of fotos(); track $index) {

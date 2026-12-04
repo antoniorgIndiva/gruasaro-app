@@ -8,7 +8,7 @@ import { AuthService } from '../core/auth.service';
 import { MaestrosService } from '../core/maestros.service';
 import { Albaran, Jornada, Porte, TIPOS_SERVICIO, TipoServicio } from '../core/modelos';
 import { SincroService } from '../core/sincro.service';
-import { comprimirImagen, diaLocal, eur, textoError, uuid, conceptoAuto } from '../core/util';
+import { comprimirImagen, diaLocal, textoError, uuid, conceptoAuto } from '../core/util';
 import { ClienteSelectComponent } from './cliente-select.component';
 import { FirmaComponent } from './firma.component';
 import { VisorFotosComponent } from './visor-fotos.component';
@@ -48,8 +48,7 @@ import { VisorFotosComponent } from './visor-fotos.component';
         <label class="campo"><span>Origen</span><input name="o" [(ngModel)]="f.origen" placeholder="Dónde se carga"></label>
         <label class="campo"><span>Destino</span><input name="d" [(ngModel)]="f.destino" placeholder="Dónde se descarga"></label>
       </div>
-      <label class="campo"><span>Importe (€)</span><input name="imp" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="f.importe" [placeholder]="importeTarifa() || 'Según tarifa'">
-        <small>Vacío: según la tarifa del cliente.</small></label>
+      <label class="campo"><span>Importe (€)</span><input name="imp" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="f.importe" placeholder="Precio del porte, sin IVA" required></label>
       <label class="campo"><span>Concepto para el albarán</span>
         <textarea name="concepto" rows="2" [ngModel]="f.concepto || conceptoAuto(f, f.fecha, f.horas_espera)"
           (ngModelChange)="f.concepto = $event.trim() === conceptoAuto(f, f.fecha, f.horas_espera) ? '' : $event"></textarea>
@@ -126,7 +125,7 @@ export class AlbaranFormComponent implements OnInit, OnDestroy {
   private async cargarAlbaran(a: Albaran) {
     Object.assign(this.f, { cliente_id: a.cliente_id, tipo: a.tipo, maquina: a.maquina ?? '', ctr: a.ctr ?? '', maq: a.maq ?? '',
       origen: a.origen ?? '', destino: a.destino ?? '', concepto: a.concepto ?? '', km: a.km || null, horas_espera: a.horas_espera || null,
-      importe: a.importe_manual ? a.importe : null, hora: a.hora ?? '', receptor: a.receptor ?? '', receptor_dni: a.receptor_dni ?? '',
+      importe: a.importe || null, hora: a.hora ?? '', receptor: a.receptor ?? '', receptor_dni: a.receptor_dni ?? '',
       observaciones: a.observaciones ?? '', conductor_id: a.conductor_id, vehiculo_id: a.vehiculo_id ?? '', fecha: a.fecha });
     if (a.con_firma) this.firmaPrevia.set(await this.arch.urlImagen(`/api/albaranes/${a.id}/firma`));
     const l: { src: string; n: number }[] = [];
@@ -151,6 +150,7 @@ export class AlbaranFormComponent implements OnInit, OnDestroy {
   async guardar() {
     this.error.set('');
     if (!this.f.cliente_id) { this.error.set('Elige el cliente'); return; }
+    if (!this.f.importe || this.f.importe <= 0) { this.error.set('Pon el importe del porte'); return; }
     this.guardando.set(true);
     if (this.albaran()) { await this.guardarCambios(); return; }
     const id = uuid();
@@ -188,7 +188,5 @@ export class AlbaranFormComponent implements OnInit, OnDestroy {
     finally { this.guardando.set(false); }
   }
 
-  /** Vista previa del importe con la tarifa (para el placeholder). */
-  importeTarifa() { return this.f.cliente_id ? eur(this.m.tarifa(this.f.cliente_id, this.f.km ?? 0, this.f.horas_espera ?? 0)) : ''; }
 }
 

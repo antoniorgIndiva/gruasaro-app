@@ -43,7 +43,7 @@ export class ServiciosService {
       const c = e.cuerpo as any;
       return {
         ...c, numero: null, fecha: c.fecha ?? diaLocal(new Date(c.creado_en)), conductor_id: c.conductor_id ?? e.usuario,
-        importe: c.importe ?? this.m.tarifa(c.cliente_id, c.km, c.horas_espera), importe_manual: !!c.importe,
+        importe: c.importe ?? 0, importe_manual: true,
         con_firma: !!c.firma, num_fotos: c.fotos?.length ?? 0, factura_id: null, pendiente: true,
       } as Albaran;
     }).filter(a => !lista.some(x => x.id === a.id));

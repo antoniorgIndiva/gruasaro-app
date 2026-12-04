@@ -62,7 +62,7 @@ def test_porte_deca_y_albaran(client, escena):
     r = client.post("/api/albaranes", headers=hc, json=alb)
     assert r.status_code == 201, r.text
     a = r.json()
-    assert a["importe"] == 90 + 40 * 1.2 + 35 and a["con_firma"] and a["num_fotos"] == 1 and a["conductor_id"] == e["cid"]
+    assert a["importe"] == 0 and a["con_firma"] and a["num_fotos"] == 1 and a["conductor_id"] == e["cid"]
     assert client.post("/api/albaranes", headers=hc, json=alb).status_code == 200          # reenvío sin duplicar
     assert client.post("/api/albaranes", headers=hc, json={**alb, "id": U()}).status_code == 409   # porte ya hecho
     assert client.get(f"/api/albaranes/{aid}/firma", headers=hc).status_code == 200
@@ -81,7 +81,7 @@ def test_facturas_inalterables_y_rectificativa(client, escena):
     he, hc, e = escena["he"], escena["hc"], escena
     base = {"creado_en": AHORA(), "cliente_id": e["cli"]["id"], "tipo": "entrega", "maquina": "Plataforma"}
     a1 = client.post("/api/albaranes", headers=hc, json={**base, "id": U(), "importe": 160}).json()
-    a2 = client.post("/api/albaranes", headers=hc, json={**base, "id": U(), "km": 10}).json()
+    a2 = client.post("/api/albaranes", headers=hc, json={**base, "id": U(), "km": 10, "importe": 102}).json()
     lineas = [{"albaran_id": a1["id"], "importe": 160}, {"albaran_id": a2["id"], "importe": 102}]
     assert client.post("/api/facturas", headers=hc, json={"cliente_id": e["cli"]["id"], "lineas": lineas}).status_code == 403
     f = client.post("/api/facturas", headers=he, json={"cliente_id": e["cli"]["id"], "lineas": lineas})
@@ -238,14 +238,14 @@ def test_beneficios(client, escena):
 def test_editar_albaran(client, escena, crear_usuario, login):
     he, hc, e = escena["he"], escena["hc"], escena
     a = client.post("/api/albaranes", headers=hc, json={"id": U(), "creado_en": AHORA(), "cliente_id": e["cli"]["id"],
-                                                        "maquina": "JCB", "fotos": [_png(), _png()]}).json()
+                                                        "maquina": "JCB", "importe": 90, "fotos": [_png(), _png()]}).json()
     assert a["importe"] == 90 and a["num_fotos"] == 2 and not a["con_firma"]
     cambio = {"cliente_id": e["cli"]["id"], "tipo": "recogida", "maquina": "JCB 536-70", "km": 10, "receptor": "Pepe",
               "fotos_conservar": [2], "fotos_nuevas": [_png()], "firma": _png(), "fecha": "2020-01-01"}
     r = client.put(f"/api/albaranes/{a['id']}", headers=hc, json=cambio)
     assert r.status_code == 200, r.text
     r = r.json()
-    assert r["maquina"] == "JCB 536-70" and r["tipo"] == "recogida" and r["importe"] == 102 and r["num_fotos"] == 2 and r["con_firma"]
+    assert r["maquina"] == "JCB 536-70" and r["tipo"] == "recogida" and r["importe"] == 90 and r["num_fotos"] == 2 and r["con_firma"]
     assert r["fecha"] == a["fecha"]                     # el conductor no cambia la fecha
     assert client.get(f"/api/albaranes/{a['id']}/fotos/2", headers=hc).status_code == 200
     assert client.put(f"/api/albaranes/{a['id']}", headers=hc, json={**cambio, "fotos_nuevas": [_png()] * 3}).status_code == 422

@@ -53,11 +53,6 @@ export class MaestrosService {
   }
   nombreUsuario(id: string | null | undefined) { return this.usuario(id)?.nombre ?? '—'; }
 
-  /** Importe según la tarifa del cliente (el servidor hace el mismo cálculo al guardar el albarán). */
-  tarifa(clienteId: string, km: number, horas: number): number {
-    const c = this.cliente(clienteId); if (!c) return 0;
-    return Math.round((+c.tarifa_servicio + km * +c.tarifa_km + horas * +c.tarifa_hora) * 100) / 100;
-  }
 
   /** Alta de cliente (necesita conexión). */
   async crearCliente(body: Partial<Cliente>, forzar = false): Promise<Cliente> {

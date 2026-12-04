@@ -28,7 +28,7 @@ from app.config import get_settings
 from app.db import engine, get_db
 from app.models import (Albaran, Cliente, Empresa, Factura, Fichaje, Gasto, Jornada, Porte, SerieFactura, Usuario,
                         Vehiculo)
-from app.routers.albaranes import concepto, importe_tarifa
+from app.routers.albaranes import concepto
 from app.security import hash_password
 
 R = random.Random(2026)
@@ -276,14 +276,12 @@ def cargar():
             if estado == "hecho":
                 reloj += timedelta(minutes=km * 2 + R.randint(30, 70))
                 espera = R.choice([0, 0, 0, 0, .5, 1])
-                manual = None
-                if not (c.tarifa_servicio or c.tarifa_km):
-                    manual = R.choice([120, 140, 160, 160, 180, 210, 250])
+                precio = R.choice([120, 140, 160, 160, 180, 210, 250]) + round(km * 0.8)
                 aid = uuid.uuid4()
                 a = Albaran(id=aid, fecha=d, hora=f"{reloj:%H:%M}", conductor_id=u.id, vehiculo_id=v.id, jornada_id=j.id,
                             porte_id=p.id, cliente_id=c.id, tipo=p.tipo, maquina=maq, maq=maqm, origen=o, destino=de,
-                            km=km, horas_espera=espera, importe=manual if manual else importe_tarifa(c, km, espera),
-                            importe_manual=bool(manual), receptor=R.choice(RECEPTORES), receptor_dni=dni(),
+                            km=km, horas_espera=espera, importe=precio,
+                            importe_manual=True, receptor=R.choice(RECEPTORES), receptor_dni=dni(),
                             observaciones=R.choice([None, None, None, "Máquina con golpe previo en el cazo (foto)",
                                                     "Entregada con el depósito lleno", "Esperamos a que llegara el encargado de obra"]),
                             creado_en=reloj, fotos=[])

@@ -34,7 +34,6 @@ const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().normalize
         <dt>Contacto</dt><dd>{{ fc.c.contacto || '—' }}</dd><dt>Teléfono</dt><dd>{{ fc.c.telefono || '—' }}</dd>
         <dt>Email</dt><dd>{{ fc.c.email || '—' }}</dd>
         <dt>Dirección</dt><dd>{{ direccion(fc.c) }}</dd>
-        <dt>Tarifa</dt><dd>{{ +fc.c.tarifa_servicio || +fc.c.tarifa_km || +fc.c.tarifa_hora ? eur(fc.c.tarifa_servicio) + ' por porte, ' + eur(fc.c.tarifa_km) + '/km, ' + eur(fc.c.tarifa_hora) + '/h' : 'Precio a mano en cada albarán' }}</dd>
         <dt>Pago</dt><dd>{{ fc.c.dias_pago }} días</dd></dl>
         @if (fc.c.notas) { <p class="nota">{{ fc.c.notas }}</p> }</div>
       <div class="kpis">
@@ -66,15 +65,8 @@ const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().normalize
           <label class="campo"><span>Población</span><input name="p" [(ngModel)]="f.poblacion"></label>
           <label class="campo"><span>C.P.</span><input name="cp" inputmode="numeric" maxlength="5" [(ngModel)]="f.cp"></label>
         </div>
-        <h3>Tarifa y cobro</h3>
-        <div class="dos">
-          <label class="campo"><span>Por porte (€)</span><input name="ts" type="number" step="0.01" min="0" [(ngModel)]="f.tarifa_servicio"></label>
-          <label class="campo"><span>Por km (€)</span><input name="tk" type="number" step="0.001" min="0" [(ngModel)]="f.tarifa_km"></label>
-        </div>
-        <div class="dos">
-          <label class="campo"><span>Por hora de espera (€)</span><input name="th" type="number" step="0.01" min="0" [(ngModel)]="f.tarifa_hora"></label>
-          <label class="campo"><span>Días para pagar</span><input name="dp" type="number" min="0" [(ngModel)]="f.dias_pago"></label>
-        </div>
+        <h3>Cobro</h3>
+        <label class="campo"><span>Días para pagar</span><input name="dp" type="number" min="0" [(ngModel)]="f.dias_pago"></label>
         <label class="campo"><span>Notas</span><textarea name="no" [(ngModel)]="f.notas"></textarea></label>
         @if (f.id) { <label class="check"><input type="checkbox" name="a" [(ngModel)]="f.activo"> Cliente activo</label> }
         @if (error()) { <p class="error">{{ error() }}</p> }

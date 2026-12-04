@@ -23,7 +23,7 @@ import { textoError } from '../core/util';
             <label class="campo"><span>Teléfono</span><input name="t" type="tel" [(ngModel)]="telefono"></label>
           </div>
           <label class="campo"><span>Población</span><input name="cs_p" [ngModelOptions]="{standalone: true}" [(ngModel)]="poblacion"></label>
-          <p class="nota">El resto de datos (tarifa, email de facturación…) se completan después en Clientes.</p>
+          <p class="nota">El resto de datos (email de facturación, días de pago…) se completan después en Clientes.</p>
           @if (error()) { <p class="error">{{ error() }}</p> }
           <button type="button" class="btn primario bloque" (click)="guardar()">{{ duplicado() ? 'Darlo de alta igualmente' : 'Dar de alta' }}</button>
         </div>

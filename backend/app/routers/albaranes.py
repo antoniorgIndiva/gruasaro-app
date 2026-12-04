@@ -21,10 +21,6 @@ gestion = con_rol(*GESTION)
 TIPOS = {"entrega": "Entrega", "recogida": "Recogida", "traslado": "Traslado"}
 
 
-def importe_tarifa(c: Cliente, km: float, horas: float) -> float:
-    return round(float(c.tarifa_servicio or 0) + float(km) * float(c.tarifa_km or 0) + float(horas) * float(c.tarifa_hora or 0), 2)
-
-
 def concepto(a: Albaran) -> str:
     """Lo que sale en el albarán y en la factura: el texto escrito al hacerlo o, si no hay, uno compuesto."""
     if (a.concepto or "").strip():
@@ -79,10 +75,9 @@ def crear(d: AlbaranIn, response: Response, u: Usuario = Depends(usuario_actual)
             raise HTTPException(422, "Porte no válido")
         if porte.albaran_id:
             raise HTTPException(409, "Ese porte ya tiene albarán")
-    manual = d.importe is not None and d.importe > 0
+    # Sin tarifas: el precio lo pone el conductor en cada porte
     a = Albaran(**d.model_dump(exclude={"firma", "fotos", "importe", "conductor_id", "fecha"}),
-                conductor_id=conductor_id, fecha=fecha, importe=d.importe if manual else importe_tarifa(cliente, d.km, d.horas_espera),
-                importe_manual=manual, fotos=[])
+                conductor_id=conductor_id, fecha=fecha, importe=round(d.importe or 0, 2), importe_manual=True, fotos=[])
     if porte and not (a.concepto or "").strip() and porte.concepto:
         a.concepto = porte.concepto                    # el concepto planificado en la agenda pasa al albarán
     carpeta = f"albaranes/{fecha:%Y/%m}/{d.id}"
@@ -123,9 +118,8 @@ def editar(aid: uuid.UUID, d: AlbaranEdit, u: Usuario = Depends(usuario_actual),
     for k in ("hora", "vehiculo_id", "cliente_id", "tipo", "maquina", "ctr", "maq", "origen", "destino", "concepto",
               "km", "horas_espera", "receptor", "receptor_dni", "observaciones"):
         setattr(a, k, getattr(d, k))
-    manual = d.importe is not None and d.importe > 0
-    a.importe = d.importe if manual else importe_tarifa(cliente, d.km, d.horas_espera)
-    a.importe_manual = manual
+    if d.importe is not None:
+        a.importe, a.importe_manual = round(d.importe, 2), True
     carpeta = f"albaranes/{a.fecha:%Y/%m}/{a.id}"
     marca = uuid.uuid4().hex[:6]
     fotos = [a.fotos[n - 1] for n in conservar]
