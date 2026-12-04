@@ -44,10 +44,18 @@ class _Doc:
         return self.buf.getvalue()
 
 
+def _logo_defecto() -> bytes | None:
+    """Logo de la empresa preparado para papel, si en Ajustes no se ha subido otro."""
+    from pathlib import Path
+    f = Path(__file__).parent / "recursos" / "logo-documentos.png"
+    return f.read_bytes() if f.exists() else None
+
+
 def _cabecera(d: _Doc, tipo: str, numero: str | None, fecha: date, emisor: dict, cliente: dict,
               logo: bytes | None, hora: str | None = None, ma: str | None = None) -> float:
     c = d.c
     pintado = False
+    logo = logo or _logo_defecto()
     if logo:
         try:
             img = ImageReader(io.BytesIO(logo)); iw, ih = img.getSize()
@@ -62,8 +70,9 @@ def _cabecera(d: _Doc, tipo: str, numero: str | None, fecha: date, emisor: dict,
         d.texto(39 * mm, 44, "ARO", "Helvetica-BoldOblique", 36, AZUL)
         p = c.beginPath(); p.moveTo(X0, d.y(32.2)); p.lineTo(80 * mm, d.y(30.2)); p.lineTo(22 * mm, d.y(35.2)); p.close()
         c.setFillColor(AZUL); c.drawPath(p, stroke=0, fill=1)
-    d.texto(16 * mm, 51, "TRANSPORTES DE MAQUINARIA", "Helvetica-Oblique", 9.5, AZUL)
-    d.texto(19 * mm, 55.5, "TRANSPORTES ESPECIALES", "Helvetica-Oblique", 9.5, AZUL)
+    if not pintado:          # el logo ya lleva «Transporte de maquinaria»
+        d.texto(16 * mm, 51, "TRANSPORTES DE MAQUINARIA", "Helvetica-Oblique", 9.5, AZUL)
+        d.texto(19 * mm, 55.5, "TRANSPORTES ESPECIALES", "Helvetica-Oblique", 9.5, AZUL)
     cx = 130 * mm
     d.texto(cx, 19, emisor.get("titular") or "Antonio Romero", "Times-Bold", 15, AZUL, "centro")
     d.texto(cx, 25.5, "A.R.O", "Times-Bold", 15, AZUL, "centro")
@@ -79,7 +88,7 @@ def _cabecera(d: _Doc, tipo: str, numero: str | None, fecha: date, emisor: dict,
     c.line(X3 - c.stringWidth(tipo, "Helvetica-Bold", 11.5), d.y(19.2), X3, d.y(19.2))
     if numero:
         d.texto(X3, 25, f"Nº {numero}", "Helvetica-Bold", 10.5, TINTA, "der")
-    top = max(65.0, y + 5)
+    top = max(52.0 if pintado else 65.0, y + 5)
     d.texto(X0, top, "Albacete,", "Helvetica", 10.5, AZUL)
     d.texto(33 * mm, top, f"{fecha.day} de {MESES[fecha.month - 1]} de {fecha.year}", "Helvetica-Bold", 10.5)
     if hora:
@@ -269,9 +278,10 @@ def pdf_resumen_facturas(mes: date, del_mes: list[dict], anteriores: list[dict],
     story: list = []
     # Cabecera: logo y título
     izq = []
+    logo = logo or _logo_defecto()
     if logo:
         try:
-            img = ImageReader(io.BytesIO(logo)); iw, ih = img.getSize(); w = 46 * mm
+            img = ImageReader(io.BytesIO(logo)); iw, ih = img.getSize(); w = 62 * mm
             izq = [RLImage(io.BytesIO(logo), width=w, height=w * ih / iw)]
         except Exception:
             izq = []
