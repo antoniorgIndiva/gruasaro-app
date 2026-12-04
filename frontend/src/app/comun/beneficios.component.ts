@@ -18,7 +18,7 @@ const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Ju
   template: `
   @if (d(); as d) {
     <section class="panel ben">
-      <div class="panel-cab"><h2>Ingresos y gastos</h2><span class="nota">{{ enCurso() ? 'Mes en curso, hasta hoy · ' : '' }}sin IVA</span></div>
+      <div class="panel-cab"><h2>Ingresos y gastos</h2><span class="nota">{{ anual() ? 'Año ' + anio() + (enCurso() ? ', hasta hoy' : '') + ' · ' : enCurso() ? 'Mes en curso, hasta hoy · ' : '' }}sin IVA</span></div>
       <div class="ben-kpis">
         <div><span>Ingresos sin IVA</span><b>{{ eur(d.actual.ingresos ?? 0) }}</b><small class="con-iva">Con IVA: {{ eur(d.actual.ingresos_con_iva ?? 0) }}</small>@if (d.anterior) { <small [class.sube]="dif('ingresos') >= 0" [class.baja]="dif('ingresos') < 0">{{ flecha('ingresos') }}</small> }</div>
         <div><span>Gastos sin IVA</span><b>{{ eur(d.actual.gastos ?? 0) }}</b><small class="con-iva">Con IVA: {{ eur(d.actual.gastos_con_iva ?? 0) }} (lo que sale en Gastos)</small>@if (d.anterior) { <small [class.baja]="dif('gastos') > 0" [class.sube]="dif('gastos') <= 0">{{ flecha('gastos') }}</small> }</div>
@@ -36,7 +36,7 @@ const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Ju
             <tbody>@for (c of d.por_camion; track c.nombre) {
               <tr><td class="ancha"><b>{{ c.nombre }}</b></td><td class="der num">{{ c.portes }}</td><td class="der num">{{ eur(c.ingresos) }}</td>
                 <td class="der num">{{ eur(c.gastos) }}</td><td class="der num"><b [class.rojo]="c.beneficio < 0" [class.verde]="c.beneficio > 0">{{ eur(c.beneficio) }}</b></td></tr>
-            } @empty { <tr><td colspan="5" class="nota">Sin movimientos este mes.</td></tr> }</tbody>
+            } @empty { <tr><td colspan="5" class="nota">Sin movimientos {{ anual() ? 'este año' : 'este mes' }}.</td></tr> }</tbody>
           </table>
         </div>
         <div>
@@ -44,7 +44,7 @@ const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Ju
           @for (g of d.gastos_por_tipo; track g.categoria) {
             <div class="ben-tipo"><div class="fila entre" style="margin:0"><span>{{ g.categoria }}</span><b class="num">{{ eur(g.importe) }}</b></div>
               <div class="barra"><i [style.width.%]="maxTipo() ? 100 * g.importe / maxTipo() : 0"></i></div></div>
-          } @empty { <p class="nota">No hay gastos este mes.</p> }
+          } @empty { <p class="nota">No hay gastos {{ anual() ? 'este año' : 'este mes' }}.</p> }
         </div>
       </div>
       <p class="nota">Todo sin IVA, porque el IVA no es ni ingreso ni gasto: el que cobras en las facturas se paga a Hacienda y el de los gastos se descuenta.
@@ -77,7 +77,9 @@ export class BeneficiosComponent implements OnDestroy {
   }
 
   anio = computed(() => this.mes().slice(0, 4));
-  enCurso = computed(() => this.mes() === mesLocal());
+  /** mes() con solo el año (AAAA): vista anual. */
+  anual = computed(() => this.mes().length === 4);
+  enCurso = computed(() => this.anual() ? this.anio() === mesLocal().slice(0, 4) : this.mes() === mesLocal());
   maxTipo = computed(() => Math.max(0, ...(this.d()?.gastos_por_tipo ?? []).map(g => g.importe)));
 
   /** Gráfico de ApexCharts: barras de ingresos y gastos y línea de beneficio, de enero a diciembre. El mes elegido va en color fuerte. */
@@ -87,7 +89,7 @@ export class BeneficiosComponent implements OnDestroy {
     if (turno !== this.dibujando) return;
     const css = getComputedStyle(document.documentElement), v = (n: string, def: string) => css.getPropertyValue(n).trim() || def;
     const sel = d.serie.findIndex(m => m.mes === this.mes());
-    const tenue = (color: string) => ({ dataPointIndex }: { dataPointIndex: number }) => dataPointIndex === sel ? color : color + '66';
+    const tenue = (color: string) => ({ dataPointIndex }: { dataPointIndex: number }) => sel < 0 || dataPointIndex === sel ? color : color + '66';
     const corto = (n: number) => Math.abs(n) >= 1000 ? `${(n / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} mil €` : `${Math.round(n)} €`;
     const irA = (i: number) => { if (i >= 0 && i < 12 && d.serie[i].ingresos != null) this.elegir.emit(d.serie[i].mes); };
     const opciones = {
@@ -134,6 +136,6 @@ export class BeneficiosComponent implements OnDestroy {
   flecha(k: 'ingresos' | 'gastos' | 'beneficio') {
     const d = this.d()!, a = d.anterior?.[k] ?? 0, dif = this.dif(k);
     const pct = a ? Math.round(100 * dif / Math.abs(a)) : null;
-    return `${dif >= 0 ? '▲' : '▼'} ${eur(Math.abs(dif))}${pct != null ? ` (${Math.abs(pct)} %)` : ''} frente al mes anterior${this.enCurso() ? ' completo' : ''}`;
+    return `${dif >= 0 ? '▲' : '▼'} ${eur(Math.abs(dif))}${pct != null ? ` (${Math.abs(pct)} %)` : ''} frente al ${this.anual() ? 'año' : 'mes'} anterior${this.enCurso() ? ' completo' : ''}`;
   }
 }

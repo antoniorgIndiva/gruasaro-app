@@ -233,6 +233,9 @@ def test_beneficios(client, escena):
     assert "margen" not in d["actual"]
     assert d["actual"]["beneficio"] == round(d["actual"]["ingresos"] - d["actual"]["gastos"], 2)
     assert client.get("/api/resumen/beneficios", headers=escena["hc"]).status_code == 403
+    an = client.get(f"/api/resumen/beneficios?mes={date.today():%Y}", headers=escena["he"]).json()
+    assert an["actual"]["mes"] == f"{date.today():%Y}" and an["actual"]["ingresos"] == round(sum(x["ingresos"] or 0 for x in an["serie"]), 2)
+    assert client.get(f"/api/resumen?mes={date.today():%Y}", headers=escena["he"]).status_code == 200
 
 
 def test_editar_albaran(client, escena, crear_usuario, login):

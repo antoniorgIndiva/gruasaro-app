@@ -579,3 +579,6 @@ body.desp-sin-scroll { overflow: hidden; }
 .peligro-txt { color: var(--malo); }
 .encima-todo .hoja-fondo { z-index: 55; }
 .ben-kpis small.con-iva { color: var(--apagado); }
+.res-periodo { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.res-vista { width: 160px; }
+.res-anio { cursor: default; min-width: 90px; justify-content: center; }

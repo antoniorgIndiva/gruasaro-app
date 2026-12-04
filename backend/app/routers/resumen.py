@@ -1,4 +1,4 @@
-"""Panel del encargado: cifras del mes, desglose por conductor, cobros y avisos de caducidad."""
+"""Panel del encargado: cifras del mes (o del año), desglose por conductor, cobros y avisos de caducidad."""
 from __future__ import annotations
 
 import calendar
@@ -12,7 +12,7 @@ from ..db import get_db
 from ..deps import GESTION, con_rol
 from ..fichajes import fecha_local
 from ..models import Empresa, Albaran, Factura, Jornada, Usuario, Vehiculo
-from .gastos import gastos_mes
+from .gastos import _rango, gastos_mes
 
 router = APIRouter(prefix="/api/resumen", tags=["resumen"])
 
@@ -30,9 +30,8 @@ def _aviso(nombre: str, doc: str, f: date | None, hoy: date, tipo: str, ref: str
 @router.get("")
 def resumen(mes: str | None = None, _: Usuario = Depends(con_rol(*GESTION)), db: Session = Depends(get_db)):
     hoy = fecha_local(datetime.now(timezone.utc))
-    mes = mes or hoy.strftime("%Y-%m")
-    y, m = (int(x) for x in mes.split("-"))
-    ini, fin = date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
+    mes = mes or hoy.strftime("%Y-%m")          # AAAA-MM, o AAAA para el año entero
+    ini, fin = _rango(mes)
     usuarios = db.scalars(select(Usuario)).all()
     nombres = {u.id: u.nombre for u in usuarios}
 
@@ -83,8 +82,9 @@ def beneficios(mes: str | None = None, _: Usuario = Depends(con_rol("encargado")
     """Ingresos (portes hechos, sin IVA) frente a gastos (sin IVA) de cada mes del año del mes pedido (enero a diciembre),
     y el detalle del mes por camión y por tipo de gasto. Solo el encargado: la oficina no ve los gastos."""
     hoy = fecha_local(datetime.now(timezone.utc))
-    mes = mes or hoy.strftime("%Y-%m")
-    y, m = (int(x) for x in mes.split("-"))
+    mes = mes or hoy.strftime("%Y-%m")          # AAAA-MM, o AAAA para el año entero
+    anual = len(mes) == 4
+    y, m = (int(mes), 12) if anual else (int(x) for x in mes.split("-"))
     base = lambda g: float(g.total) / (1 + float(g.iva_pct or 0) / 100)
     actual_hoy = hoy.strftime("%Y-%m")
     emp = db.scalars(select(Empresa)).first()
@@ -103,12 +103,21 @@ def beneficios(mes: str | None = None, _: Usuario = Depends(con_rol("encargado")
                 "ingresos_con_iva": round(ingresos * (1 + iva_ventas / 100), 2), "gastos_con_iva": round(sum(float(g.total) for g in gs), 2)}
 
     serie = [datos_mes(y, mm) for mm in range(1, 13)]
-    actual = serie[m - 1]
-    anterior = serie[m - 2] if m > 1 else datos_mes(y - 1, 12)
+    if anual:
+        def suma(meses: list[dict], clave: str) -> dict:
+            out: dict = {"mes": clave}
+            for k in ("ingresos", "gastos", "beneficio", "ingresos_con_iva", "gastos_con_iva"):
+                out[k] = round(sum(x[k] or 0 for x in meses), 2)
+            return out
+        actual = suma(serie, str(y))
+        anterior = suma([datos_mes(y - 1, mm) for mm in range(1, 13)], str(y - 1))
+    else:
+        actual = serie[m - 1]
+        anterior = serie[m - 2] if m > 1 else datos_mes(y - 1, 12)
 
-    ini, fin = date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
+    ini, fin = _rango(mes)
     albs = db.scalars(select(Albaran).where(Albaran.fecha >= ini, Albaran.fecha <= fin)).all()
-    gs = gastos_mes(db, mes)
+    gs = gastos_mes(db, mes)          # mes o año entero
     nombres = {v.id: v.nombre for v in db.scalars(select(Vehiculo)).all()}
     camiones: dict = {}
     for a in albs:

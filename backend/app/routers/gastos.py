@@ -26,7 +26,10 @@ gestion = con_rol("encargado")   # la oficina no lleva agenda ni gastos
 
 
 def _rango(mes: str) -> tuple[date, date]:
+    """AAAA-MM: ese mes; AAAA: el año entero."""
     try:
+        if len(mes) == 4:
+            return date(int(mes), 1, 1), date(int(mes), 12, 31)
         y, m = (int(x) for x in mes.split("-"))
         return date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
     except (ValueError, TypeError):
