@@ -343,7 +343,7 @@ def cargar():
         albs = sorted([a for a in albaranes_creados if a.cliente_id == c.id and a.fecha <= fin_mes], key=lambda a: a.numero)
         if not albs:
             continue
-        lineas = [{"albaran_id": str(a.id), "albaran_numero": a.numero, "descripcion": concepto(a), "km": float(a.km or 0),
+        lineas = [{"albaran_id": str(a.id), "albaran_numero": a.numero, "descripcion": concepto(a), "km": float(a.km or 0), "chasis": a.chasis or "",
                    "importe": round(float(a.importe), 2)} for a in albs]
         base = round(sum(l["importe"] for l in lineas), 2)
         iva = round(base * float(e.iva_pct) / 100, 2); ret = round(base * float(e.retencion_pct) / 100, 2)
