@@ -41,10 +41,9 @@ import { VisorFotosComponent } from './visor-fotos.component';
       </div>
       <label class="campo"><span>Máquina</span><input name="maquina" [(ngModel)]="f.maquina" placeholder="Ej. Manipulador JCB 536-70"></label>
       <div class="dos">
-        <label class="campo"><span>C.T.R.</span><input name="ctr" [(ngModel)]="f.ctr" placeholder="Matrícula del tractor"></label>
-        <label class="campo"><span>MAQ.</span><input name="maq" [(ngModel)]="f.maq" placeholder="Matrícula de la máquina"></label>
+        <label class="campo"><span>C.T.R.</span><input name="ctr" [(ngModel)]="f.ctr" placeholder="Nº de chasis o matrícula del tractor"></label>
+        <label class="campo"><span>MAQ.</span><input name="maq" [(ngModel)]="f.maq" placeholder="Nº de máquina o chasis"></label>
       </div>
-      <label class="campo"><span>Nº chasis</span><input name="chasis" [(ngModel)]="f.chasis" maxlength="40" placeholder="Número de chasis o de serie de la máquina"></label>
       <div class="dos">
         <label class="campo"><span>Origen</span><input name="o" [(ngModel)]="f.origen" placeholder="Dónde se carga"></label>
         <label class="campo"><span>Destino</span><input name="d" [(ngModel)]="f.destino" placeholder="Dónde se descarga"></label>
@@ -102,7 +101,7 @@ export class AlbaranFormComponent implements OnInit, OnDestroy {
   conceptoAuto = conceptoAuto;
 
   f = {
-    cliente_id: '', tipo: 'entrega' as TipoServicio, maquina: '', ctr: '', maq: '', chasis: '', origen: '', destino: '', concepto: '',
+    cliente_id: '', tipo: 'entrega' as TipoServicio, maquina: '', ctr: '', maq: '', origen: '', destino: '', concepto: '',
     km: null as number | null, horas_espera: null as number | null, importe: null as number | null,
     hora: new Date().toTimeString().slice(0, 5), receptor: '', receptor_dni: '', observaciones: '',
     conductor_id: '', vehiculo_id: '', fecha: diaLocal(),
@@ -117,14 +116,14 @@ export class AlbaranFormComponent implements OnInit, OnDestroy {
     const a = this.albaran();
     if (a) { this.cargarAlbaran(a); return; }
     const p = this.porte();
-    if (p) Object.assign(this.f, { cliente_id: p.cliente_id, tipo: p.tipo, maquina: p.maquina ?? '', ctr: p.ctr ?? '', maq: p.maq ?? '', chasis: p.chasis ?? '',
+    if (p) Object.assign(this.f, { cliente_id: p.cliente_id, tipo: p.tipo, maquina: p.maquina ?? '', ctr: p.ctr ?? '', maq: p.maq ?? '',
       origen: p.origen ?? '', destino: p.destino ?? '', importe: p.importe ?? null, concepto: p.concepto ?? '' });
     this.f.conductor_id = this.auth.usuario()?.id ?? '';
     this.f.vehiculo_id = this.jornada()?.vehiculo_id ?? p?.vehiculo_id ?? this.m.camionDe(this.f.conductor_id);
   }
 
   private async cargarAlbaran(a: Albaran) {
-    Object.assign(this.f, { cliente_id: a.cliente_id, tipo: a.tipo, maquina: a.maquina ?? '', ctr: a.ctr ?? '', maq: a.maq ?? '', chasis: a.chasis ?? '',
+    Object.assign(this.f, { cliente_id: a.cliente_id, tipo: a.tipo, maquina: a.maquina ?? '', ctr: a.ctr ?? '', maq: a.maq ?? '',
       origen: a.origen ?? '', destino: a.destino ?? '', concepto: a.concepto ?? '', km: a.km || null, horas_espera: a.horas_espera || null,
       importe: a.importe || null, hora: a.hora ?? '', receptor: a.receptor ?? '', receptor_dni: a.receptor_dni ?? '',
       observaciones: a.observaciones ?? '', conductor_id: a.conductor_id, vehiculo_id: a.vehiculo_id ?? '', fecha: a.fecha });
@@ -158,7 +157,7 @@ export class AlbaranFormComponent implements OnInit, OnDestroy {
     const vacio = (s: string) => s.trim() || null;
     const cuerpo = {
       id, creado_en: new Date().toISOString(), hora: this.f.hora || null, cliente_id: this.f.cliente_id, tipo: this.f.tipo,
-      maquina: vacio(this.f.maquina), ctr: vacio(this.f.ctr), maq: vacio(this.f.maq), chasis: vacio(this.f.chasis), origen: vacio(this.f.origen), destino: vacio(this.f.destino),
+      maquina: vacio(this.f.maquina), ctr: vacio(this.f.ctr), maq: vacio(this.f.maq), origen: vacio(this.f.origen), destino: vacio(this.f.destino),
       km: this.f.km ?? 0, horas_espera: this.f.horas_espera ?? 0, importe: this.f.importe || null,
       receptor: vacio(this.f.receptor), receptor_dni: vacio(this.f.receptor_dni), observaciones: vacio(this.f.observaciones), concepto: vacio(this.f.concepto),
       vehiculo_id: this.f.vehiculo_id || null, jornada_id: this.jornada()?.id ?? null, porte_id: this.porte()?.id ?? null,
@@ -177,7 +176,7 @@ export class AlbaranFormComponent implements OnInit, OnDestroy {
     const a = this.albaran()!, vacio = (s: string) => s.trim() || null;
     const cuerpo = {
       hora: this.f.hora || null, cliente_id: this.f.cliente_id, tipo: this.f.tipo,
-      maquina: vacio(this.f.maquina), ctr: vacio(this.f.ctr), maq: vacio(this.f.maq), chasis: vacio(this.f.chasis), origen: vacio(this.f.origen), destino: vacio(this.f.destino),
+      maquina: vacio(this.f.maquina), ctr: vacio(this.f.ctr), maq: vacio(this.f.maq), origen: vacio(this.f.origen), destino: vacio(this.f.destino),
       km: this.f.km ?? 0, horas_espera: this.f.horas_espera ?? 0, importe: this.f.importe || null, concepto: vacio(this.f.concepto),
       receptor: vacio(this.f.receptor), receptor_dni: vacio(this.f.receptor_dni), observaciones: vacio(this.f.observaciones),
       vehiculo_id: this.f.vehiculo_id || null, firma: this.firma()?.png() ?? null,

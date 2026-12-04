@@ -12,7 +12,7 @@ import { diaLocal, fechaLarga, hhmm, rutaTxt, sumarDias, textoError, conceptoAut
 
 interface FormPorte {
   id?: string; fecha: string; hora: string; conductor_id: string; vehiculo_id: string; cliente_id: string; tipo: TipoServicio;
-  maquina: string; ctr: string; maq: string; chasis: string; origen: string; destino: string; importe: number | null; concepto: string; notas: string; emitir_deca: boolean;
+  maquina: string; ctr: string; maq: string; origen: string; destino: string; importe: number | null; concepto: string; notas: string; emitir_deca: boolean;
 }
 
 @Component({
@@ -102,10 +102,9 @@ interface FormPorte {
           <button type="button" [attr.aria-pressed]="f.tipo === t[0]" (click)="f.tipo = t[0]">{{ t[1] }}</button> }</div></div>
         <label class="campo"><span>Máquina</span><input name="mq" [(ngModel)]="f.maquina" placeholder="Ej. Manipulador JCB 536-70"></label>
         <div class="dos">
-          <label class="campo"><span>C.T.R.</span><input name="ctr" [(ngModel)]="f.ctr" placeholder="Matrícula del tractor"></label>
-          <label class="campo"><span>MAQ.</span><input name="maq" [(ngModel)]="f.maq" placeholder="Matrícula de la máquina"></label>
+          <label class="campo"><span>C.T.R.</span><input name="ctr" [(ngModel)]="f.ctr" placeholder="Nº de chasis o matrícula del tractor"></label>
+          <label class="campo"><span>MAQ.</span><input name="maq" [(ngModel)]="f.maq" placeholder="Nº de máquina o chasis"></label>
         </div>
-        <label class="campo"><span>Nº chasis</span><input name="chasis" [(ngModel)]="f.chasis" maxlength="40" placeholder="Número de chasis o de serie de la máquina"></label>
         <div class="dos">
           <label class="campo"><span>Origen</span><input name="o" [(ngModel)]="f.origen" placeholder="Dónde se carga"></label>
           <label class="campo"><span>Destino</span><input name="d" [(ngModel)]="f.destino" placeholder="Dónde se descarga"></label>
@@ -179,7 +178,7 @@ export class AgendaComponent {
   abrir(p?: Porte) {
     this.error.set(''); this.armado.set(false); this.actual.set(p ?? null);
     this.form.set({ id: p?.id, fecha: p?.fecha ?? this.dia(), hora: p?.hora ?? '', conductor_id: p?.conductor_id ?? '', vehiculo_id: p?.vehiculo_id ?? '',
-      cliente_id: p?.cliente_id ?? '', tipo: p?.tipo ?? 'entrega', maquina: p?.maquina ?? '', ctr: p?.ctr ?? '', maq: p?.maq ?? '', chasis: p?.chasis ?? '',
+      cliente_id: p?.cliente_id ?? '', tipo: p?.tipo ?? 'entrega', maquina: p?.maquina ?? '', ctr: p?.ctr ?? '', maq: p?.maq ?? '',
       origen: p?.origen ?? '', destino: p?.destino ?? '', importe: p?.importe ?? null, concepto: p?.concepto ?? '', notas: p?.notas ?? '', emitir_deca: !p?.deca_numero });
   }
   camionHabitual() { const f = this.form()!; const v = this.m.camionDe(f.conductor_id); if (v) f.vehiculo_id = v; }
@@ -191,7 +190,7 @@ export class AgendaComponent {
     const v = (s: string) => s.trim() || null;
     try {
       await this.srv.guardarPorte({ fecha: f.fecha, hora: f.hora || null, conductor_id: f.conductor_id, vehiculo_id: f.vehiculo_id || null,
-        cliente_id: f.cliente_id, tipo: f.tipo, maquina: v(f.maquina), ctr: v(f.ctr), maq: v(f.maq), chasis: v(f.chasis), origen: v(f.origen), destino: v(f.destino),
+        cliente_id: f.cliente_id, tipo: f.tipo, maquina: v(f.maquina), ctr: v(f.ctr), maq: v(f.maq), origen: v(f.origen), destino: v(f.destino),
         importe: f.importe || null, concepto: v(f.concepto), notas: v(f.notas), emitir_deca: f.emitir_deca }, f.id);
       this.form.set(null); this.dia.set(f.fecha); this.cargar();
     } catch (e) { this.error.set(textoError(e)); }

@@ -182,8 +182,7 @@ def pdf_albaran(a: dict, emisor: dict, cliente: dict, logo: bytes | None, firma:
     d = _Doc()
     y = _cabecera(d, "ALBARÁN", str(a["numero"]), a["fecha"], emisor, cliente, logo, hora=a.get("hora"), ma=a.get("ma") or "")
     ly = _tabla(d, y, [{"descripcion": a["concepto"], "km": a.get("km"), "importe": a["importe"]}], 70,
-                [("C.T.R.", a.get("ctr")), ("MAQ.", a.get("maq"))] + ([("Nº chasis", a.get("chasis"))] if a.get("chasis") else [])
-                + [("Carga", a.get("origen")), ("Descarga", a.get("destino"))])
+                [("C.T.R.", a.get("ctr")), ("MAQ.", a.get("maq")), ("Carga", a.get("origen")), ("Descarga", a.get("destino"))])
     _totales(d, ly, [("SUMA", euros(a["importe"]))])
     yb = ly + 16
     d.texto(X0, yb, "D.N.I./N.I.F.", "Helvetica", 9.5, AZUL); d.texto(38 * mm, yb, a.get("receptor_dni") or "", "Helvetica-Bold")

@@ -63,7 +63,7 @@ LUGARES = {  # nombre: km aproximados desde la nave de Campollano
     "Finca Bellavista, Chinchilla": 20,
 }
 def chasis_de(maquina: str, matricula: str | None) -> str:
-    """Nº de chasis ficticio pero fijo para cada máquina (la misma máquina, el mismo chasis)."""
+    """Nº de máquina ficticio pero fijo para las máquinas sin matrícula (la misma máquina, el mismo número)."""
     import hashlib
     marcas = {"JCB": "JCB", "Volvo": "VCE", "Haulotte": "HAU", "Manitou": "MAN", "Bomag": "BOM", "Kubota": "KUB", "Ausa": "AUS",
               "Krone": "KRO", "John Deere": "1JD", "Fendt": "FEN", "Caterpillar": "CAT", "Genie": "GEN", "New Holland": "NHH", "Claas": "CLA"}
@@ -276,7 +276,7 @@ def cargar():
                 estado = "hecho" if fin_estimado < ahora else ("encurso" if reloj < ahora else "pendiente")
             p = Porte(fecha=d, hora=hora, conductor_id=u.id, vehiculo_id=v.id, cliente_id=c.id,
                       tipo="recogida" if de.startswith("Loxam") or de.startswith("Campa") else "entrega",
-                      maquina=maq, maq=maqm, chasis=chasis_de(maq, maqm), origen=o, destino=de, creado_por=encargado.id, estado=estado,
+                      maquina=maq, maq=maqm or chasis_de(maq, maqm), origen=o, destino=de, creado_por=encargado.id, estado=estado,
                       inicio=reloj if estado in ("hecho", "encurso") else None,
                       deca_numero=deca(d), deca_emitido_en=reloj - timedelta(minutes=15), deca_simulado=True,
                       notas=R.choice([None, None, None, "Llamar al llegar", "Acceso por la puerta 2", "Llevar cadenas extra"]))
@@ -289,7 +289,7 @@ def cargar():
                 precio = R.choice([120, 140, 160, 160, 180, 210, 250]) + round(km * 0.8)
                 aid = uuid.uuid4()
                 a = Albaran(id=aid, fecha=d, hora=f"{reloj:%H:%M}", conductor_id=u.id, vehiculo_id=v.id, jornada_id=j.id,
-                            porte_id=p.id, cliente_id=c.id, tipo=p.tipo, maquina=maq, maq=maqm, chasis=p.chasis, origen=o, destino=de,
+                            porte_id=p.id, cliente_id=c.id, tipo=p.tipo, maquina=maq, maq=p.maq, origen=o, destino=de,
                             km=km, horas_espera=espera, importe=precio,
                             importe_manual=True, receptor=R.choice(RECEPTORES), receptor_dni=dni(),
                             observaciones=R.choice([None, None, None, "Máquina con golpe previo en el cazo (foto)",
@@ -328,7 +328,7 @@ def cargar():
                 maq, maqm = R.choice(TRACTORES if c.nombre in ("TractorAlba", "Agrícola Los Llanos S.C.") else MAQUINAS)
                 de = R.choice(list(LUGARES))
                 p = Porte(fecha=d, hora=hora, conductor_id=u.id, vehiculo_id=v.id, cliente_id=c.id, tipo="entrega",
-                          maquina=maq, maq=maqm, chasis=chasis_de(maq, maqm), origen="Loxam Campollano, Albacete" if c.nombre.startswith("Loxam") else "Campa TractorAlba, Albacete",
+                          maquina=maq, maq=maqm or chasis_de(maq, maqm), origen="Loxam Campollano, Albacete" if c.nombre.startswith("Loxam") else "Campa TractorAlba, Albacete",
                           destino=de, creado_por=encargado.id, estado="pendiente")
                 if d <= hoy + timedelta(days=2) and R.random() < .6:
                     p.deca_numero, p.deca_emitido_en, p.deca_simulado = deca(d), ahora, True
@@ -343,7 +343,7 @@ def cargar():
         albs = sorted([a for a in albaranes_creados if a.cliente_id == c.id and a.fecha <= fin_mes], key=lambda a: a.numero)
         if not albs:
             continue
-        lineas = [{"albaran_id": str(a.id), "albaran_numero": a.numero, "descripcion": concepto(a), "km": float(a.km or 0), "chasis": a.chasis or "",
+        lineas = [{"albaran_id": str(a.id), "albaran_numero": a.numero, "descripcion": concepto(a), "km": float(a.km or 0), "chasis": a.maq or a.ctr or "",
                    "importe": round(float(a.importe), 2)} for a in albs]
         base = round(sum(l["importe"] for l in lineas), 2)
         iva = round(base * float(e.iva_pct) / 100, 2); ret = round(base * float(e.retencion_pct) / 100, 2)

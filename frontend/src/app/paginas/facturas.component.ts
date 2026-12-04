@@ -59,7 +59,7 @@ import { mesLocal as mesActualSM } from '../core/util';
         <div class="linea fac-linea" [class.fuera]="!l.incluir">
           <div class="crece">
             <div class="nota"><b>{{ fechaCorta(l.a.fecha) }}{{ l.a.numero ? ' · nº ' + l.a.numero : '' }}</b> {{ l.descripcion }}</div>
-            <div class="nota">{{ l.a.chasis ? 'Chasis ' + l.a.chasis : 'Sin nº de chasis' }}@if (!l.a.con_firma) { <span class="pill aviso-p">Sin firma</span> }</div>
+            <div class="nota">{{ l.a.maq || l.a.ctr ? 'Chasis ' + (l.a.maq || l.a.ctr) : 'Sin nº de máquina ni C.T.R.' }}@if (!l.a.con_firma) { <span class="pill aviso-p">Sin firma</span> }</div>
             <div class="fac-acc">
               <button type="button" class="enlace nota" (click)="editando.set(l.a)">Editar</button>
               @if (l.incluir) { <button type="button" class="enlace nota peligro-txt" (click)="l.incluir = false; recalcular()">Quitar de esta factura</button> }

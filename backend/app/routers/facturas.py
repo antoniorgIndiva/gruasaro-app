@@ -100,7 +100,7 @@ def emitir(d: FacturaIn, u: Usuario = Depends(gestion), db: Session = Depends(ge
         if a.factura_id:
             raise HTTPException(409, f"El albarán {a.numero} ya está facturado")
         lineas.append({"albaran_id": str(a.id), "albaran_numero": a.numero, "descripcion": concepto(a),
-                       "km": float(a.km or 0), "chasis": a.chasis or "", "importe": r2(l.importe)})
+                       "km": float(a.km or 0), "chasis": a.maq or a.ctr or "", "importe": r2(l.importe)})   # chasis: nº de máquina o, si no hay, C.T.R.
     base = r2(sum(l["importe"] for l in lineas))
     iva_pct, ret_pct = float(e.iva_pct), float(e.retencion_pct)
     iva, ret = r2(base * iva_pct / 100), r2(base * ret_pct / 100)
