@@ -89,7 +89,7 @@ import { mesLocal as mesActualSM } from '../core/util';
       <div class="fila entre"><span class="pill" [class]="clase(f)">{{ estado(f) }}</span>
         <span class="nota">{{ f.fecha_cobro ? 'Cobrada el ' + fechaCorta(f.fecha_cobro) : f.rectificativa ? 'Rectificativa' : 'Vence el ' + fechaCorta(f.vencimiento) }}</span></div>
       <div class="tarjeta">
-        <div class="dos"><div class="nota"><b>Emisor</b><br>{{ f.emisor['titular'] }}<br>NIF {{ f.emisor['nif'] }}</div>
+        <div class="dos"><div class="nota"><b>Emisor</b><br>{{ f.emisor['titular'] || f.emisor['nombre'] }}<br>NIF {{ f.emisor['nif'] }}</div>
           <div class="nota"><b>Cliente</b><br>{{ f.cliente['nombre'] }}<br>CIF {{ f.cliente['cif'] }}</div></div>
         @if (f.motivo) { <p class="nota"><b>Motivo:</b> {{ f.motivo }}</p> }
         @for (l of f.lineas; track $index) { <div class="linea"><span class="crece nota">{{ l.descripcion }}</span><b>{{ eur(l.importe) }}</b></div> }

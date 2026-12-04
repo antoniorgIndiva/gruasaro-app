@@ -17,20 +17,20 @@ import { comprimirImagen, textoError } from '../core/util';
       <h2 class="sub">Datos de la empresa</h2>
       <label class="campo"><span>Nombre comercial</span><input name="nc" [(ngModel)]="e.nombre_comercial" required></label>
       <div class="dos">
-        <label class="campo"><span>Titular</span><input name="ti" [(ngModel)]="e.titular"></label>
+        <label class="campo"><span>Razón social</span><input name="ti" [(ngModel)]="e.titular"></label>
         <label class="campo"><span>NIF</span><input name="nif" [(ngModel)]="e.nif"></label>
       </div>
       <label class="campo"><span>Dirección fiscal</span><input name="dir" [(ngModel)]="e.direccion"></label>
       <label class="campo"><span>Apartado de correos</span><input name="ap" [(ngModel)]="e.apartado"></label>
       <div class="dos">
-        <label class="campo"><span>Teléfono</span><input name="tel" type="tel" [(ngModel)]="e.telefono"></label>
+        <label class="campo"><span>Teléfonos</span><input name="tel" [(ngModel)]="e.telefono" maxlength="30" placeholder="677 291 587 · 690 130 789"></label>
         <label class="campo"><span>Email</span><input name="em" type="email" [(ngModel)]="e.email"></label>
       </div>
       <div class="dos">
         <label class="campo"><span>IVA (%)</span><input name="iva" type="number" step="0.01" [(ngModel)]="e.iva_pct"></label>
         <label class="campo"><span>Retención IRPF (%)</span><input name="ret" type="number" step="0.01" [(ngModel)]="e.retencion_pct"></label>
       </div>
-      <p class="nota">La retención depende del régimen fiscal del titular: confírmala con la gestoría. Jornada ordinaria para las horas extra: {{ e.jornada_diaria_horas }} h al día (se cambia en el servidor).</p>
+      <p class="nota">La retención depende del régimen fiscal de la empresa: confírmala con la gestoría. Jornada ordinaria para las horas extra: {{ e.jornada_diaria_horas }} h al día (se cambia en el servidor).</p>
       <h2 class="sub">Registro de jornada</h2>
       <label class="check"><input type="checkbox" name="fich" [(ngModel)]="e.fichajes_activo"> Usar fichajes (entrada, pausas y salida)</label>
       <p class="nota">Apagado, nadie ve el botón de fichar ni la sección de Fichajes; la jornada con el camión (km de salida y cierre) sigue funcionando.

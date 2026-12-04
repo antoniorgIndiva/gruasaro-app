@@ -74,9 +74,9 @@ def _cabecera(d: _Doc, tipo: str, numero: str | None, fecha: date, emisor: dict,
         d.texto(16 * mm, 51, "TRANSPORTES DE MAQUINARIA", "Helvetica-Oblique", 9.5, AZUL)
         d.texto(19 * mm, 55.5, "TRANSPORTES ESPECIALES", "Helvetica-Oblique", 9.5, AZUL)
     cx = 130 * mm
-    d.texto(cx, 19, emisor.get("titular") or "Antonio Romero", "Times-Bold", 15, AZUL, "centro")
-    d.texto(cx, 25.5, "A.R.O", "Times-Bold", 15, AZUL, "centro")
-    y = 32.0
+    # Razón social (campo «titular» en Ajustes)
+    d.texto(cx, 21, emisor.get("titular") or emisor.get("nombre") or "GRUAS ARO 2027", "Times-Bold", 16, AZUL, "centro")
+    y = 28.5
     for t in [emisor.get("telefono") and f"Telf.: {emisor['telefono']}", emisor.get("email") and f"E-mail: {emisor['email']}",
               emisor.get("apartado"), emisor.get("direccion"), emisor.get("nif") and f"N.I.F.: {emisor['nif']}"]:
         if not t:

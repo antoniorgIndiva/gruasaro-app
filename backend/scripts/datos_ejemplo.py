@@ -169,9 +169,9 @@ def cargar():
     # Empresa: datos reales de contacto si faltan; el NIF es ficticio y se quita al borrar
     e = db.get(Empresa, 1)
     reg["empresa_antes"] = {k: getattr(e, k) for k in ("titular", "nif", "direccion", "apartado", "telefono", "email")}
-    e.titular = e.titular or "Antonio Romero Ortega"
+    e.titular = e.titular or "GRUAS ARO 2027"
     e.direccion = e.direccion or "Pq. Empresarial Campollano, C/C nº 61, nave 5, 02007 Albacete"
-    e.telefono = e.telefono or "676 959 988"
+    e.telefono = e.telefono or "677 291 587 · 690 130 789"
     e.email = e.email or "gruasaro@gmail.com"
     if not e.nif:
         e.nif = "00000000T"; reg["nif_ficticio"] = True
