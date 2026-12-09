@@ -343,7 +343,11 @@ a.item { text-decoration: none; color: inherit; }
 .lat-logo img { display: block; width: 100%; height: auto; max-height: 96px; object-fit: contain; }
 
 /* ===== Pantalla de entrada ===== */
-.ent { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: #F4F6FB; }
+.ent { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: #F4F6FB;
+  /* La pantalla de entrar es siempre clara (tarjeta blanca), también con el móvil en modo oscuro */
+  --papel: #EDF0EF; --superficie: #FFFFFF; --hundido: #F5F7F6; --tinta: #17222A; --apagado: #566570; --linea: #D2D9DB;
+  --acento: #2638B0; --acento-tinta: #FFFFFF; --malo: #B42318; --malo-f: #FBE6E4; --aviso: #9A5B00; --aviso-f: #FBEFD9;
+  color: var(--tinta); color-scheme: light; }
 .ent-marca { position: relative; overflow: hidden; color: #fff; padding: calc(28px + env(safe-area-inset-top)) 22px 64px;
   background: radial-gradient(120% 90% at 0% 0%, #3346C8 0%, #1F2A80 55%, #151D5C 100%); text-align: center; }
 .ent-rayas { position: absolute; inset: 0; pointer-events: none; opacity: .5;
@@ -363,7 +367,7 @@ a.item { text-decoration: none; color: inherit; }
   padding: 22px 48px 6px 46px; font-size: 1.02rem; color: var(--tinta); transition: border-color .15s, box-shadow .15s, background .15s; }
 .ent-campo input:focus { outline: none; border-color: var(--acento); background: #fff; box-shadow: 0 0 0 4px rgba(38,56,176,.14); }
 .ent-etq { position: absolute; left: 46px; top: 18px; color: var(--apagado); font-size: 1rem; pointer-events: none; transition: all .15s ease; }
-.ent-campo input:focus ~ .ent-etq, .ent-campo input:not(:placeholder-shown) ~ .ent-etq { top: 8px; font-size: .74rem; font-weight: 600; color: var(--acento); letter-spacing: .02em; }
+.ent-campo input:focus ~ .ent-etq, .ent-campo input:not(:placeholder-shown) ~ .ent-etq, .ent-campo.lleno .ent-etq, .ent-campo input:-webkit-autofill ~ .ent-etq { top: 8px; font-size: .74rem; font-weight: 600; color: var(--acento); letter-spacing: .02em; }
 .ent-ico { position: absolute; left: 14px; top: 17px; width: 22px; height: 22px; color: #8A94A6; transition: color .15s; }
 .ent-campo:focus-within .ent-ico { color: var(--acento); }
 .ent-ico svg, .ent-ojo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
