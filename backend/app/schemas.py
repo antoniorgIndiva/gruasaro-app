@@ -38,6 +38,7 @@ class UsuarioOut(Base_):
     carnet: date | None
     cap: date | None
     tarjeta_tacografo: date | None
+    apto_medico: date | None
 
 
 class LoginOut(Base_):
@@ -55,6 +56,7 @@ class UsuarioIn(Base_):
     carnet: date | None = None
     cap: date | None = None
     tarjeta_tacografo: date | None = None
+    apto_medico: date | None = None
 
     @field_validator("usuario")
     @classmethod
@@ -74,6 +76,7 @@ class UsuarioPatch(Base_):
     carnet: date | None = None
     cap: date | None = None
     tarjeta_tacografo: date | None = None
+    apto_medico: date | None = None
 
 
 class ResetPasswordIn(Base_):

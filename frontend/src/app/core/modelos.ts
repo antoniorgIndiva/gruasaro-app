@@ -14,6 +14,7 @@ export interface Usuario {
   carnet: string | null;
   cap: string | null;
   tarjeta_tacografo: string | null;
+  apto_medico: string | null;
 }
 
 export interface Vehiculo {

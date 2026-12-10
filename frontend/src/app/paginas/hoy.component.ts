@@ -368,7 +368,7 @@ export class HoyComponent implements OnDestroy {
   misAvisos = computed(() => {
     const u = this.auth.usuario(); if (!u) return '';
     const l: string[] = [];
-    for (const [k, n] of [['carnet', 'Carnet'], ['cap', 'CAP'], ['tarjeta_tacografo', 'Tarjeta de tacógrafo']] as const) {
+    for (const [k, n] of [['carnet', 'Carnet'], ['cap', 'CAP'], ['tarjeta_tacografo', 'Tarjeta de tacógrafo'], ['apto_medico', 'Apto médico']] as const) {
       const v = u[k]; if (!v) continue;
       const d = Math.round((new Date(v).getTime() - new Date(diaLocal()).getTime()) / 86400000);
       if (d < 0) l.push(`${n}: caducó hace ${-d} días`); else if (d <= 30) l.push(`${n}: caduca en ${d} días`);

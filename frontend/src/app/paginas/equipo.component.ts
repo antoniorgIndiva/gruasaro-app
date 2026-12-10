@@ -10,7 +10,7 @@ import { diasHasta, textoError } from '../core/util';
 
 interface FormUsuario {
   id?: string; usuario: string; nombre: string; roles: Record<Rol, boolean>; password: string;
-  vehiculo_id: string; telefono: string; carnet: string; cap: string; tarjeta_tacografo: string;
+  vehiculo_id: string; telefono: string; carnet: string; cap: string; tarjeta_tacografo: string; apto_medico: string;
 }
 
 @Component({
@@ -57,7 +57,10 @@ interface FormUsuario {
           <label class="campo"><span>Carnet</span><input name="c1" type="date" [(ngModel)]="f.carnet"></label>
           <label class="campo"><span>CAP</span><input name="c2" type="date" [(ngModel)]="f.cap"></label>
         </div>
-        <label class="campo"><span>Tarjeta de tacógrafo</span><input name="c3" type="date" [(ngModel)]="f.tarjeta_tacografo"></label>
+        <div class="dos">
+          <label class="campo"><span>Tarjeta de tacógrafo</span><input name="c3" type="date" [(ngModel)]="f.tarjeta_tacografo"></label>
+          <label class="campo"><span>Apto médico</span><input name="c4" type="date" [(ngModel)]="f.apto_medico"></label>
+        </div>
         @if (error()) { <p class="error">{{ error() }}</p> }
         <button class="btn primario bloque">Guardar</button>
         @if (f.id) {
@@ -97,7 +100,7 @@ export class EquipoComponent {
 
   aviso(u: Usuario): { texto: string; malo: boolean } | null {
     let peor: { texto: string; malo: boolean; d: number } | null = null;
-    for (const [k, n] of [['carnet', 'Carnet'], ['cap', 'CAP'], ['tarjeta_tacografo', 'Tarjeta tacógrafo']] as const) {
+    for (const [k, n] of [['carnet', 'Carnet'], ['cap', 'CAP'], ['tarjeta_tacografo', 'Tarjeta tacógrafo'], ['apto_medico', 'Apto médico']] as const) {
       const d = diasHasta(u[k]);
       if (d == null || d > 30) continue;
       const a = { texto: d < 0 ? `${n} caducado` : `${n}: ${d} días`, malo: d < 0, d };
@@ -111,7 +114,7 @@ export class EquipoComponent {
     this.form.set({
       id: u?.id, usuario: u?.usuario ?? '', nombre: u?.nombre ?? '', password: '',
       roles: { conductor: u ? u.roles.includes('conductor') : true, encargado: !!u?.roles.includes('encargado'), oficina: !!u?.roles.includes('oficina') },
-      vehiculo_id: u?.vehiculo_id ?? '', telefono: u?.telefono ?? '', carnet: u?.carnet ?? '', cap: u?.cap ?? '', tarjeta_tacografo: u?.tarjeta_tacografo ?? '',
+      vehiculo_id: u?.vehiculo_id ?? '', telefono: u?.telefono ?? '', carnet: u?.carnet ?? '', cap: u?.cap ?? '', tarjeta_tacografo: u?.tarjeta_tacografo ?? '', apto_medico: u?.apto_medico ?? '',
     });
   }
 
@@ -120,7 +123,7 @@ export class EquipoComponent {
     const roles = (Object.keys(f.roles) as Rol[]).filter(r => f.roles[r]);
     if (!roles.length) { this.error.set('Elige al menos un rol'); return; }
     const comun = { nombre: f.nombre.trim(), roles, vehiculo_id: f.vehiculo_id || null, telefono: f.telefono || null,
-      carnet: f.carnet || null, cap: f.cap || null, tarjeta_tacografo: f.tarjeta_tacografo || null };
+      carnet: f.carnet || null, cap: f.cap || null, tarjeta_tacografo: f.tarjeta_tacografo || null, apto_medico: f.apto_medico || null };
     try {
       if (f.id) await firstValueFrom(this.http.patch(`/api/usuarios/${f.id}`, comun));
       else await firstValueFrom(this.http.post('/api/usuarios', { ...comun, usuario: f.usuario.trim().toLowerCase(), password: f.password }));

@@ -55,7 +55,7 @@ def resumen(mes: str | None = None, _: Usuario = Depends(con_rol(*GESTION)), db:
                 avisos.append(a)
     for u in usuarios:
         if u.activo:
-            for doc, f in (("Carnet", u.carnet), ("CAP", u.cap), ("Tarjeta de tacógrafo", u.tarjeta_tacografo)):
+            for doc, f in (("Carnet", u.carnet), ("CAP", u.cap), ("Tarjeta de tacógrafo", u.tarjeta_tacografo), ("Apto médico", u.apto_medico)):
                 if (a := _aviso(u.nombre, doc, f, hoy, "usuario", str(u.id))):
                     avisos.append(a)
 

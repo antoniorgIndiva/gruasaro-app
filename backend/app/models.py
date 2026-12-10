@@ -34,6 +34,7 @@ class Usuario(Base):
     carnet: Mapped[date | None] = mapped_column(Date)
     cap: Mapped[date | None] = mapped_column(Date)
     tarjeta_tacografo: Mapped[date | None] = mapped_column(Date)
+    apto_medico: Mapped[date | None] = mapped_column(Date)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
