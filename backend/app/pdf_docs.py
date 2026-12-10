@@ -78,7 +78,7 @@ def _cabecera(d: _Doc, tipo: str, numero: str | None, fecha: date, emisor: dict,
     d.texto(cx, 21, emisor.get("titular") or emisor.get("nombre") or "GRUAS ARO 2027", "Times-Bold", 16, AZUL, "centro")
     y = 28.5
     for t in [emisor.get("telefono") and f"Telf.: {emisor['telefono']}", emisor.get("email") and f"E-mail: {emisor['email']}",
-              emisor.get("apartado"), emisor.get("direccion"), emisor.get("nif") and f"N.I.F.: {emisor['nif']}"]:
+              emisor.get("apartado"), emisor.get("direccion"), emisor.get("nif") and f"{'C.I.F.' if emisor['nif'][:1].isalpha() else 'N.I.F.'}: {emisor['nif']}"]:
         if not t:
             continue
         for linea in simpleSplit(t, "Helvetica", 9, 78 * mm):
