@@ -77,7 +77,7 @@ export class EquipoComponent {
 
   usuarios = signal<Usuario[]>([]);
   vehiculos = signal<Vehiculo[]>([]);
-  opcVehiculos = computed(() => this.vehiculos().filter(v => v.activo).map(v => ({ valor: v.id, texto: v.nombre, detalle: v.matricula && v.matricula !== v.nombre ? v.matricula : null })));
+  opcVehiculos = computed(() => this.vehiculos().filter(v => v.activo && v.tipo !== 'Góndola o semirremolque').map(v => ({ valor: v.id, texto: v.nombre, detalle: v.matricula && v.matricula !== v.nombre ? v.matricula : null })));
   form = signal<FormUsuario | null>(null);
   actual = signal<Usuario | null>(null);
   error = signal('');

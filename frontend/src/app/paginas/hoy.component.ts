@@ -298,7 +298,7 @@ interface FichaEquipo {
       <form class="hoja" (ngSubmit)="empezar()">
         <div class="hoja-cab"><h2>Empezar jornada</h2><button type="button" class="x" (click)="hoja.set(null)" aria-label="Cerrar">✕</button></div>
         <label class="campo"><span>Camión</span>
-          <app-desplegable name="v" [(ngModel)]="vehiculoId" (ngModelChange)="cambiarVehiculo()" [requerido]="true" [opciones]="m.opcVehiculos()" vacio="Elige camión" etiqueta="Camión" /></label>
+          <app-desplegable name="v" [(ngModel)]="vehiculoId" (ngModelChange)="cambiarVehiculo()" [requerido]="true" [opciones]="m.opcCamiones()" vacio="Elige camión" etiqueta="Camión" /></label>
         @if (ultimo()?.km != null && !editarKm()) {
           <div class="aviso info">
             Sales con {{ ultimo()!.km!.toLocaleString('es-ES') }} km, {{ ultimo()!.fuente === 'cartrack' ? 'leídos del cuentakilómetros (Cartrack)' : 'los del último cierre (' + fechaCorta(ultimo()!.fecha) + (ultimo()!.conductor ? ', ' + ultimo()!.conductor : '') + ')' }}.

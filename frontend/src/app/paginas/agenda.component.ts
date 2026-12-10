@@ -95,7 +95,7 @@ interface FormPorte {
         <div class="dos">
           <label class="campo"><span>Conductor</span><app-desplegable name="c" [(ngModel)]="f.conductor_id" (ngModelChange)="camionHabitual()" [requerido]="true"
             [opciones]="m.opcConductores()" vacio="Elige conductor" etiqueta="Conductor" /></label>
-          <label class="campo"><span>Camión</span><app-desplegable name="v" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcVehiculos()" vacio="Sin indicar" etiqueta="Camión" /></label>
+          <label class="campo"><span>Camión</span><app-desplegable name="v" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcCamiones()" vacio="Sin indicar" etiqueta="Camión" /></label>
         </div>
         <label class="campo"><span>Cliente</span><app-cliente-select [(valor)]="f.cliente_id" /></label>
         <div class="campo"><span>Tipo</span><div class="seg" role="group">@for (t of tiposL; track t[0]) {

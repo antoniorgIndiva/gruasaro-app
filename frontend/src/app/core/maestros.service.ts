@@ -26,6 +26,8 @@ export class MaestrosService {
   /** Opciones listas para los selectores. */
   readonly opcVehiculos = computed(() => this.vehiculosActivos().map(v => ({ valor: v.id, texto: v.nombre,
     detalle: [v.matricula && v.matricula !== v.nombre ? v.matricula : null, [v.marca, v.modelo].filter(Boolean).join(' ') || v.tipo].filter(Boolean).join(' · ') || null })));
+  /** Solo lo que se conduce: sin góndolas ni semirremolques (que sí salen en gastos y flota). */
+  readonly opcCamiones = computed(() => this.opcVehiculos().filter(o => this.vehiculosActivos().find(v => v.id === o.valor)?.tipo !== 'Góndola o semirremolque'));
   readonly opcConductores = computed(() => this.conductores().map(u => ({ valor: u.id, texto: u.nombre })));
   /** Camión habitual de un usuario (el asignado en Equipo), si sigue activo. */
   camionDe(usuarioId: string | null | undefined) { const v = this.usuario(usuarioId)?.vehiculo_id; return v && this.vehiculosActivos().some(x => x.id === v) ? v : ''; }

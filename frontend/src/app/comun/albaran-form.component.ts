@@ -30,7 +30,7 @@ import { VisorFotosComponent } from './visor-fotos.component';
           @if (auth.gestion()) {
             <label class="campo"><span>Conductor</span><app-desplegable name="cond" [(ngModel)]="f.conductor_id" (ngModelChange)="ponerCamion()" [opciones]="m.opcConductores()" etiqueta="Conductor" /></label>
           }
-          <label class="campo"><span>Camión</span><app-desplegable name="veh" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcVehiculos()" vacio="Sin indicar" etiqueta="Camión" /></label>
+          <label class="campo"><span>Camión</span><app-desplegable name="veh" [(ngModel)]="f.vehiculo_id" [opciones]="m.opcCamiones()" vacio="Sin indicar" etiqueta="Camión" /></label>
         </div>
       }
       <label class="campo"><span>Cliente</span><app-cliente-select [(valor)]="f.cliente_id" /></label>
