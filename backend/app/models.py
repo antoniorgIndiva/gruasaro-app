@@ -52,6 +52,7 @@ class Vehiculo(Base):
     itv: Mapped[date | None] = mapped_column(Date)
     seguro: Mapped[date | None] = mapped_column(Date)
     tacografo: Mapped[date | None] = mapped_column(Date)
+    tarjeta_transporte: Mapped[date | None] = mapped_column(Date)
     notas: Mapped[str | None] = mapped_column(Text)
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
 

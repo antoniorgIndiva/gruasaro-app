@@ -93,6 +93,7 @@ class VehiculoIn(Base_):
     itv: date | None = None
     seguro: date | None = None
     tacografo: date | None = None
+    tarjeta_transporte: date | None = None
     notas: str | None = None
     activo: bool = True
 

@@ -30,6 +30,7 @@ export interface Vehiculo {
   itv: string | null;
   seguro: string | null;
   tacografo: string | null;
+  tarjeta_transporte: string | null;
   notas: string | null;
   activo: boolean;
 }

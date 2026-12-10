@@ -50,7 +50,7 @@ def resumen(mes: str | None = None, _: Usuario = Depends(con_rol(*GESTION)), db:
 
     avisos = []
     for v in db.scalars(select(Vehiculo).where(Vehiculo.activo)).all():
-        for doc, f in (("ITV", v.itv), ("Seguro", v.seguro), ("Tacógrafo", v.tacografo)):
+        for doc, f in (("ITV", v.itv), ("Seguro", v.seguro), ("Tacógrafo", v.tacografo), ("Tarjeta de transporte", v.tarjeta_transporte)):
             if (a := _aviso(v.nombre, doc, f, hoy, "vehiculo", str(v.id))):
                 avisos.append(a)
     for u in usuarios:

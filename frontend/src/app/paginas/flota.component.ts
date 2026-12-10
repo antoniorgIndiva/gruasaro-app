@@ -101,6 +101,7 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
           <label class="campo"><span>Vence el seguro</span><input name="s" type="date" [(ngModel)]="f.seguro"></label>
           <label class="campo"><span>Revisión tacógrafo</span><input name="ta" type="date" [(ngModel)]="f.tacografo"></label>
         </div>
+        <label class="campo"><span>Vence la tarjeta de transporte</span><input name="tt" type="date" [(ngModel)]="f.tarjeta_transporte"></label>
         <label class="campo"><span>Notas</span><textarea name="no" [(ngModel)]="f.notas"></textarea></label>
         <label class="check"><input type="checkbox" name="a" [(ngModel)]="f.activo"> En servicio</label>
         @if (error()) { <p class="error">{{ error() }}</p> }
@@ -156,7 +157,7 @@ export class FlotaComponent {
   private http = inject(HttpClient);
   private datos = inject(DatosService);
   tipos = TIPOS; opcTipos = TIPOS.map(t => ({ valor: t, texto: t }));
-  docs = [['itv', 'ITV'], ['seguro', 'Seguro'], ['tacografo', 'Tacógrafo']] as const;
+  docs = [['itv', 'ITV'], ['seguro', 'Seguro'], ['tacografo', 'Tacógrafo'], ['tarjeta_transporte', 'Tarjeta transporte']] as const;
   vehiculos = signal<Vehiculo[]>([]);
   form = signal<(Partial<Vehiculo> & { activo: boolean }) | null>(null);
   error = signal('');
@@ -181,13 +182,13 @@ export class FlotaComponent {
 
   abrir(v?: Vehiculo) {
     this.error.set('');
-    this.form.set(v ? { ...v } : { nombre: '', matricula: '', tipo: 'Camión portamaquinaria', itv: null, seguro: null, tacografo: null, notas: '', activo: true });
+    this.form.set(v ? { ...v } : { nombre: '', matricula: '', tipo: 'Camión portamaquinaria', itv: null, seguro: null, tacografo: null, tarjeta_transporte: null, notas: '', activo: true });
   }
 
   async guardar() {
     const f = this.form()!; this.error.set('');
     const body = { nombre: f.nombre, matricula: f.matricula || null, tipo: f.tipo || null, itv: f.itv || null, seguro: f.seguro || null,
-      tacografo: f.tacografo || null, notas: f.notas || null, activo: f.activo,
+      tacografo: f.tacografo || null, tarjeta_transporte: f.tarjeta_transporte || null, notas: f.notas || null, activo: f.activo,
       marca: f.marca || null, modelo: f.modelo || null, anio: f.anio || null, color: f.color || null, bastidor: f.bastidor || null };
     try {
       if (f.id) await firstValueFrom(this.http.put(`/api/vehiculos/${f.id}`, body));
