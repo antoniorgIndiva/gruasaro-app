@@ -223,7 +223,7 @@ def cargar():
     futuros = [d for d in dias_laborables(hoy + timedelta(days=1), hoy + timedelta(days=9))][:5]
 
     # Km: hacia atrás desde el cuentakilómetros actual (Cartrack) para que cuadren
-    odometro = {"0387GSR": 1_436_106, "5212DGN": 1_030_378, "7635KTJ": 377_939}
+    odometro = {"0387GSR": 1_436_106, "5212DGN": 1_030_378, "7635KTJ": 377_939, "6851JKB": 612_450}   # 6851JKB sin Cartrack: cifra de ejemplo
     plan: list[tuple] = []   # (dia, conductor, vehiculo, [servicios])
     for d in dias:
         for u, v in conductores:
