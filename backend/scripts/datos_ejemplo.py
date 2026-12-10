@@ -43,18 +43,19 @@ CONDUCTORES = [  # usuario, nombre, matrícula del camión habitual (el 5212DGN 
     ("alvaro", "Álvaro", "6851JKB"),   # Renault, sin Cartrack
 ]
 CAMION_ENCARGADO = "5212DGN"
+# Clientes reales (si ya están dados de alta se reutilizan y no se borran al limpiar los datos de ejemplo)
 CLIENTES = [  # nombre, cif, dirección, población, cp, contacto, teléfono, email, servicio, km, hora, días
-    ("LoxamHune Albacete", "A00000001", "Pol. Ind. Campollano, Av. 4ª, 21", "Albacete", "02007", "Marta (tráfico)",
-     "967 000 101", "albacete@ejemplo-loxam.es", 90, 1.20, 35, 60),
-    ("TractorAlba", "B00000002", "Ctra. de Madrid, km 245", "Albacete", "02006", "Ramón", "967 000 102",
-     "taller@ejemplo-tractoralba.es", 0, 0, 0, 30),
-    ("Excavaciones La Manchuela S.L.", "B00000003", "C/ Mayor, 14", "Casas-Ibáñez", "02200", "Paco Martínez",
-     "967 000 103", "obras@ejemplo-manchuela.es", 110, 1.10, 40, 30),
-    ("Construcciones Hermanos Cantos S.L.", "B00000004", "Av. de la Mancha, 32", "La Roda", "02630", "Julián Cantos",
-     "967 000 104", "admon@ejemplo-hcantos.es", 120, 1.00, 38, 45),
-    ("Agrícola Los Llanos S.C.", "J00000005", "Paraje Los Llanos, s/n", "Tarazona de la Mancha", "02100", "Encarna",
-     "967 000 105", None, 0, 0, 0, 30),
+    ("LOXAM ALQUILER DE MAQUINARIA, S.L.U", "B84736354", "C/AGUACATE, Nº56 4ªPLANTA", "Madrid", "28054", None,
+     None, None, 0, 0, 0, 30),
+    ("TRACTOR ALBA, S.L.", "B02479608", "POL. IND. ROMICA, C/2 PARCELA 31 NAVE 31", "Albacete", "02007", None, None,
+     None, 0, 0, 0, 30),
+    ("MALCOP, S.L.", "B03693645", "CTRA. VALENCIA, Nº332 KM-116", "San Juan de Alicante", "03550", None, None, None,
+     0, 0, 0, 30),
+    ("RECAMASA RUTI, SL", "B02149276", None, "Albacete", None, None, None, None, 0, 0, 0, 30),
+    ("AGROTRAC, S.L.", "B02243459", None, "Albacete", None, None, None, None, 0, 0, 0, 30),
 ]
+CIF_LOXAM = "B84736354"
+CIF_AGRICOLAS = {"B02479608", "B02243459"}   # Tractor Alba y Agrotrac: tractores y aperos
 LUGARES = {  # nombre: km aproximados desde la nave de Campollano
     "Loxam Campollano, Albacete": 2, "Pol. Ind. Romica, Albacete": 9, "Obra Hospital General, Albacete": 5,
     "Chinchilla de Montearagón": 16, "La Roda": 38, "Villarrobledo": 82, "Hellín": 60, "Almansa": 75,
@@ -211,6 +212,9 @@ def cargar():
 
     clientes = []
     for (n, cif, dirc, pob, cp, con, tel, mail, ts_, tk, th, dp) in CLIENTES:
+        existente = db.scalar(select(Cliente).where(Cliente.cif == cif))
+        if existente:   # cliente real ya dado de alta: se usa tal cual
+            clientes.append(existente); continue
         c = Cliente(nombre=n, cif=cif, direccion=dirc, poblacion=pob, cp=cp, contacto=con, telefono=tel, email=mail,
                     tarifa_servicio=ts_, tarifa_km=tk, tarifa_hora=th, dias_pago=dp, notas=NOTA)
         db.add(c); db.flush(); reg["clientes"].append(str(c.id)); clientes.append(c)
@@ -233,7 +237,7 @@ def cargar():
             servicios = []
             for i in range(n):
                 c = R.choices(clientes, pesos)[0]
-                if c.nombre == "TractorAlba" or c.nombre.startswith("Agrícola"):
+                if c.cif in CIF_AGRICOLAS:
                     maq, maqm = R.choice(TRACTORES)
                     o, de = R.choice([("Campa TractorAlba, Albacete", "Finca Bellavista, Chinchilla"),
                                       ("Campa TractorAlba, Albacete", "Tarazona de la Mancha"),
@@ -326,10 +330,10 @@ def cargar():
         for u, v in conductores:
             for hora in R.sample(["07:30", "08:00", "09:30", "11:00", "12:30", "16:00"], R.choice([1, 2, 2, 3])):
                 c = R.choices(clientes, pesos)[0]
-                maq, maqm = R.choice(TRACTORES if c.nombre in ("TractorAlba", "Agrícola Los Llanos S.C.") else MAQUINAS)
+                maq, maqm = R.choice(TRACTORES if c.cif in CIF_AGRICOLAS else MAQUINAS)
                 de = R.choice(list(LUGARES))
                 p = Porte(fecha=d, hora=hora, conductor_id=u.id, vehiculo_id=v.id, cliente_id=c.id, tipo="entrega",
-                          maquina=maq, maq=maqm or chasis_de(maq, maqm), origen="Loxam Campollano, Albacete" if c.nombre.startswith("Loxam") else "Campa TractorAlba, Albacete",
+                          maquina=maq, maq=maqm or chasis_de(maq, maqm), origen="Loxam Campollano, Albacete" if c.cif == CIF_LOXAM else "Campa TractorAlba, Albacete",
                           destino=de, creado_por=encargado.id, estado="pendiente")
                 if d <= hoy + timedelta(days=2) and R.random() < .6:
                     p.deca_numero, p.deca_emitido_en, p.deca_simulado = deca(d), ahora, True
