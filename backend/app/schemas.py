@@ -97,6 +97,7 @@ class VehiculoIn(Base_):
     seguro: date | None = None
     tacografo: date | None = None
     tarjeta_transporte: date | None = None
+    remolque_de_id: uuid.UUID | None = None
     notas: str | None = None
     activo: bool = True
 

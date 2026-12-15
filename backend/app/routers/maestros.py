@@ -41,6 +41,8 @@ def editar_vehiculo(vid: uuid.UUID, d: VehiculoIn, _: Usuario = Depends(con_rol(
     v = db.get(Vehiculo, vid)
     if not v:
         raise HTTPException(404, "Vehículo no encontrado")
+    if d.remolque_de_id == vid:
+        raise HTTPException(422, "Un vehículo no puede ir enganchado a sí mismo")
     for k, val in d.model_dump().items():
         setattr(v, k, val)
     try:

@@ -54,6 +54,7 @@ class Vehiculo(Base):
     seguro: Mapped[date | None] = mapped_column(Date)
     tacografo: Mapped[date | None] = mapped_column(Date)
     tarjeta_transporte: Mapped[date | None] = mapped_column(Date)
+    remolque_de_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("vehiculos.id", ondelete="SET NULL"))   # góndola: cabeza tractora a la que va enganchada
     notas: Mapped[str | None] = mapped_column(Text)
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
 

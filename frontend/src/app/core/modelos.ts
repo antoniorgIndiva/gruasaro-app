@@ -32,6 +32,7 @@ export interface Vehiculo {
   seguro: string | null;
   tacografo: string | null;
   tarjeta_transporte: string | null;
+  remolque_de_id?: string | null;
   notas: string | null;
   activo: boolean;
 }

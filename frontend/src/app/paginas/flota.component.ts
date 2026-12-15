@@ -11,6 +11,7 @@ import { Vehiculo } from '../core/modelos';
 import { diaLocal, diasHasta, fechaCorta, fechaLarga, sumarDias, textoError } from '../core/util';
 import { Recorrido, RecorridoComponent } from '../comun/recorrido.component';
 
+export const REMOLQUE = 'Góndola o semirremolque';
 const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', 'Camión portamaquinaria', 'Furgoneta', 'Otro'];
 
 @Component({
@@ -64,7 +65,7 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
         <div><div class="ruta">{{ v.nombre }}</div><div class="nota">{{ detalle(v) }}</div>
           @if (v.marca || v.modelo) { <div class="nota">{{ [v.marca, v.modelo].join(' ').trim() }}{{ v.anio ? ' (' + v.anio + ')' : '' }}{{ v.color ? ', ' + v.color.toLowerCase() : '' }}</div> }</div>
         @if (auth.gestion()) { <div class="columna"><button class="enlace" (click)="abrir(v)">Editar</button>
-          @if (v.matricula) { <button class="enlace" (click)="elegir(v.id); irA('rutas')">Ver recorrido</button> }</div> }
+          @if (v.matricula && v.tipo !== REMOLQUE) { <button class="enlace" (click)="elegir(v.id); irA('rutas')">Ver recorrido</button> }</div> }
       </div>
       <dl class="kv">
         @if (v.bastidor) { <dt>Bastidor</dt><dd class="num">{{ v.bastidor }}</dd> }
@@ -95,6 +96,9 @@ const TIPOS = ['Cabeza tractora', 'Góndola o semirremolque', 'Camión grúa', '
           <label class="campo"><span>Año</span><input name="an" type="number" min="1950" max="2100" [(ngModel)]="f.anio"></label>
           <label class="campo"><span>Color</span><input name="co" [(ngModel)]="f.color"></label>
         </div>
+        @if (f.tipo === REMOLQUE) {
+          <label class="campo"><span>Va enganchado a</span><app-desplegable name="rd" [(ngModel)]="f.remolque_de_id" [opciones]="opcTractoras()" vacio="Ninguna" etiqueta="Cabeza tractora" /></label>
+        }
         <label class="campo"><span>Número de bastidor</span><input name="ba" [(ngModel)]="f.bastidor"></label>
         <label class="campo"><span>Próxima ITV</span><input name="i" type="date" [(ngModel)]="f.itv"></label>
         <div class="dos">
@@ -119,7 +123,9 @@ export class FlotaComponent {
   fecha = signal(diaLocal());
   ruta = signal<Recorrido | null>(null);
   cargandoRuta = signal(false); errorRuta = signal('');
-  conMatricula = computed(() => this.vehiculos().filter(v => v.activo && v.matricula));
+  conMatricula = computed(() => this.vehiculos().filter(v => v.activo && v.matricula && v.tipo !== REMOLQUE));
+  REMOLQUE = REMOLQUE;
+  opcTractoras = computed(() => { const id = this.form()?.id; return this.vehiculos().filter(v => v.activo && v.id !== id && v.tipo !== REMOLQUE).map(v => ({ valor: v.id, texto: v.nombre + (v.marca ? ' · ' + v.marca : '') })); });
   nombreCamion = computed(() => this.vehiculos().find(v => v.id === this.camion())?.nombre ?? '');
 
   irA(v: 'rutas' | 'fichas') {
@@ -142,7 +148,11 @@ export class FlotaComponent {
     } catch (e) { if (n === this.pedido) this.errorRuta.set(textoError(e)); }
     finally { if (n === this.pedido) this.cargandoRuta.set(false); }
   }
-  detalle(v: Vehiculo) { return [v.matricula, v.tipo, v.activo ? '' : 'de baja'].filter(Boolean).join(', '); }
+  detalle(v: Vehiculo) {
+    const de = v.tipo === REMOLQUE && v.remolque_de_id ? 'remolque de ' + (this.vehiculos().find(x => x.id === v.remolque_de_id)?.nombre ?? '') : '';
+    const lleva = this.vehiculos().filter(x => x.remolque_de_id === v.id).map(x => x.nombre).join(', ');
+    return [v.matricula, v.tipo, de, lleva ? 'con ' + lleva : '', v.activo ? '' : 'de baja'].filter(Boolean).join(', ');
+  }
   importando = signal(false);
   async importar() {
     this.importando.set(true);
@@ -189,7 +199,7 @@ export class FlotaComponent {
     const f = this.form()!; this.error.set('');
     const body = { nombre: f.nombre, matricula: f.matricula || null, tipo: f.tipo || null, itv: f.itv || null, seguro: f.seguro || null,
       tacografo: f.tacografo || null, tarjeta_transporte: f.tarjeta_transporte || null, notas: f.notas || null, activo: f.activo,
-      marca: f.marca || null, modelo: f.modelo || null, anio: f.anio || null, color: f.color || null, bastidor: f.bastidor || null };
+      marca: f.marca || null, remolque_de_id: f.tipo === REMOLQUE ? (f.remolque_de_id || null) : null, modelo: f.modelo || null, anio: f.anio || null, color: f.color || null, bastidor: f.bastidor || null };
     try {
       if (f.id) await firstValueFrom(this.http.put(`/api/vehiculos/${f.id}`, body));
       else await firstValueFrom(this.http.post('/api/vehiculos', body));
